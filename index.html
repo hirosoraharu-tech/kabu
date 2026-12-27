@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>日本株 セクター別ヒートマップ</title>
+  <style>
+    :root { --bg:#0b1018; --panel:#131b26; --line:#233044; --text:#e6edf5; --muted:#93a4b8; --accent:#1d6fe8; --danger:#b91c1c; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); padding:16px; }
+    h1 { margin:0 0 4px; font-size:20px; }
+    .sub { color:var(--muted); font-size:12px; margin-bottom:10px; }
+    .tabs { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:12px; }
+    .tab { flex:1 0 auto; min-width:86px; text-align:center; padding:9px 10px; border-radius:10px; border:1px solid var(--line); background:var(--panel); color:var(--text); font-weight:700; font-size:13px; cursor:pointer; }
+    .tab.active { background:var(--accent); border-color:var(--accent); }
+    .bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+    input, button { border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--text); padding:8px 12px; font-size:14px; }
+    input { flex:1 1 220px; }
+    button { cursor:pointer; }
+    button.primary { background:var(--accent); border-color:var(--accent); font-weight:600; }
+    button.danger { background:rgba(185,28,28,.22); border-color:#7f1d1d; color:#fecaca; }
+    .hint { color:var(--muted); font-size:11px; margin-bottom:10px; }
+    .chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; margin-bottom:14px; }
+    .chip { white-space:nowrap; border-radius:999px; padding:6px 12px; font-size:13px; border:1px solid var(--line); background:var(--panel); color:var(--text); cursor:pointer; }
+    .chip.active { background:var(--accent); border-color:var(--accent); }
+    .sec { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:14px; }
+    .sec-head { display:flex; justify-content:space-between; font-weight:700; margin-bottom:10px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:8px; }
+    .tile-wrap { position:relative; }
+    .tile { display:block; text-decoration:none; color:var(--text); border-radius:10px; padding:10px; background:#1c2736; border:1px solid rgba(255,255,255,.08); }
+    .del-btn {
+      position:absolute; top:5px; right:5px; width:22px; height:22px; padding:0;
+      border-radius:999px; border:1px solid rgba(255,255,255,.25); background:rgba(11,16,24,.78);
+      color:#fff; font-size:12px; line-height:1; display:flex; align-items:center; justify-content:center;
+    }
+    .top { display:flex; justify-content:space-between; font-size:12px; font-weight:700; padding-right:18px; }
+    .name { font-size:13px; font-weight:700; margin-top:6px; }
+    .tag { font-size:11px; color:var(--muted); margin-top:2px; }
+    .empty { color:var(--muted); font-size:13px; padding:16px; background:var(--panel); border:1px solid var(--line); border-radius:12px; }
+    dialog { width:min(540px,92vw); border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--text); }
+    textarea { width:100%; height:180px; margin:8px 0; border-radius:8px; border:1px solid var(--line); background:#0b1018; color:var(--text); padding:8px; }
+  </style>
+</head>
+<body>
+  <h1>日本株 セクター別ヒートマップ</h1>
+  <div id="status" class="sub">データ読み込み中...</div>
+
+  <div class="tabs">
+    <button class="tab active" data-group="my" type="button">マイ銘柄</button>
+    <button class="tab" data-group="reg1" type="button">登録1 (<span id="reg1Count">0</span>)</button>
+    <button class="tab" data-group="nikkei225" type="button">日経平均225</button>
+    <button class="tab" data-group="topix" type="button">TOPIX</button>
+  </div>
+
+  <div class="bar">
+    <input id="q" type="search" placeholder="検索 or 複数コード一括入力（例: 8035 6857, 2160）" />
+    <button id="btnReg" class="primary" type="button">登録1へ追加</button>
+    <button id="btnClearReg1" class="danger" type="button" style="display:none;">登録1を空にする</button>
+  </div>
+  <div class="hint">※ 「登録1へ追加」で入力欄の4桁コードをまとめて登録します。</div>
+
+  <div class="bar">
+    <button id="btnJson" type="button">JSON反映</button>
+    <button id="btnReload" type="button">再読込</button>
+    <button id="btnReset" type="button">リセット</button>
+  </div>
+
+  <div id="chips" class="chips"></div>
+  <div id="app"></div>
+
+  <dialog id="dlg">
+    <strong>chg.json 形式のJSONを貼り付け</strong>
+    <textarea id="jsonInput" placeholder='{"updated_at":"2026-12-28 15:40 JST","rates":{"8035":1.25}}'></textarea>
+    <div class="bar" style="justify-content:flex-end;margin:0;">
+      <button id="dlgCancel" type="button">閉じる</button>
+      <button id="dlgApply" class="primary" type="button">反映</button>
+    </div>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = "tse_heatmap_reg1_v1";
+
+    const FALLBACK_MY = [
+      { name: "半導体装置・検査", items: [
+        ["8035","東京エレクトロン","製造装置"],["6857","アドバンテスト","テスター"],
+        ["6146","ディスコ","切断装置"],["6920","レーザーテック","検査装置"]
+      ]},
+      { name: "メモリ", items: [["285A","キオクシア","NAND"]] },
+      { name: "総合電機・AV", items: [["6501","日立製作所","重電/IT"],["6758","ソニーG","センサー/AV"]] },
+      { name: "宇宙", items: [
+        ["186A","アストロスケール","デブリ除去"],["9348","ispace","月面探査"],
+        ["5595","QPS研究所","SAR衛星"],["290A","Synspective","SAR衛星"]
+      ]},
+      { name: "防衛・航空", items: [["7011","三菱重工業","ロケット/防衛"],["7013","IHI","航空エンジン"]] },
+      { name: "空運", items: [["9201","日本航空","航空"],["9202","ANAHD","航空"]] },
+      { name: "自動車", items: [
+        ["7203","トヨタ自動車","完成車"],["7201","日産自動車","完成車"],
+        ["7270","SUBARU","完成車"],["7261","マツダ","完成車"]
+      ]},
+      { name: "通信・IT", items: [["9984","ソフトバンクG","投資/通信"],["9433","KDDI","通信"]] },
+      { name: "ゲーム・エンタメ", items: [["7974","任天堂","ゲーム機/IP"],["9766","コナミG","ゲーム"]] },
+      { name: "バイオ創薬", items: [["2160","ジーエヌアイG","創薬"],["4588","オンコリス","創薬"]] },
+      { name: "製薬", items: [
+        ["4519","中外製薬","大手製薬"],["4503","アステラス製薬","大手製薬"],["4502","武田薬品工業","大手製薬"]
+      ]},
+      { name: "テーマパーク", items: [["4661","オリエンタルランド","TDR"]] },
+      { name: "キャラ・IP", items: [["8136","サンリオ","IP"]] },
+      { name: "人材", items: [["6098","リクルートHD","求人/情報"]] },
+      { name: "不動産", items: [["8801","三井不動産","デベロッパー"],["8802","三菱地所","デベロッパー"]] },
+      { name: "住宅", items: [["1928","積水ハウス","ハウスメーカー"]] }
+    ];
+
+    let groups = {
+      my: { label: "マイ銘柄", sectors: FALLBACK_MY },
+      nikkei225: { label: "日経平均225", sectors: [] },
+      topix: { label: "TOPIX", sectors: [] }
+    };
+    let catalogMap = new Map();
+    let reg1 = loadReg1();
+    let rates = {};
+    let activeGroup = "my";
+    let activeSector = "すべて";
+    let query = "";
+
+    function loadReg1() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        return Array.isArray(raw) ? raw.map(String) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveReg1() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(reg1));
+      updateReg1Badge();
+    }
+
+    function updateReg1Badge() {
+      document.getElementById("reg1Count").textContent = reg1.length;
+      document.getElementById("btnClearReg1").style.display = activeGroup === "reg1" && reg1.length ? "inline-block" : "none";
+    }
+
+    function rebuildCatalog() {
+      catalogMap = new Map();
+      Object.values(groups).forEach(g => {
+        (g.sectors || []).forEach(sec => {
+          (sec.items || []).forEach(([code, name, tag]) => {
+            if (!catalogMap.has(code)) catalogMap.set(code, { name, tag, sector: sec.name });
+          });
+        });
+      });
+    }
+
+    function parseCodes(text) {
+      const matches = text.match(/[0-9A-Za-z]{4}/g) || [];
+      return [...new Set(matches.map(s => s.toUpperCase()))];
+    }
+
+    function currentSectors() {
+      if (activeGroup === "reg1") {
+        const items = reg1.map(code => {
+          const meta = catalogMap.get(code);
+          return [code, meta ? meta.name : "監視銘柄", meta ? meta.tag : "登録1"];
+        });
+        return items.length ? [{ name: "登録1（監視リスト）", items }] : [];
+      }
+      return (groups[activeGroup] && groups[activeGroup].sectors) || [];
+    }
+
+    function heatColor(pct) {
+      if (typeof pct !== "number" || Number.isNaN(pct)) return "#1c2736";
+      const c = Math.max(-5, Math.min(5, pct));
+      const alpha = 0.22 + (Math.abs(c) / 5) * 0.58;
+      return c >= 0 ? `rgba(22,163,74,${alpha.toFixed(2)})` : `rgba(220,38,38,${alpha.toFixed(2)})`;
+    }
+
+    function fmtPct(pct) {
+      if (typeof pct !== "number" || Number.isNaN(pct)) return "--";
+      return `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`;
+    }
+
+    function renderChips() {
+      const sectors = currentSectors();
+      const names = ["すべて", ...sectors.map(s => s.name)];
+      const el = document.getElementById("chips");
+      el.innerHTML = "";
+      names.forEach(n => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip" + (n === activeSector ? " active" : "");
+        b.textContent = n;
+        b.onclick = () => { activeSector = n; renderChips(); render(); };
+        el.appendChild(b);
+      });
+    }
+
+    function render() {
+      updateReg1Badge();
+      const app = document.getElementById("app");
+      const sectors = currentSectors();
+      if (!sectors.length) {
+        if (activeGroup === "reg1") {
+          app.innerHTML = `<div class="empty">登録1は空です。上の入力欄に <code>8035 6857 2160</code> のように入れて <b>登録1へ追加</b> を押してください。</div>`;
+          return;
+        }
+        const file = activeGroup === "nikkei225" ? "nikkei225.csv" : "topix.csv";
+        app.innerHTML = `<div class="empty">${groups[activeGroup].label} の銘柄リストが未登録です。<br>リポジトリ直下に <b>${file}</b> を置き、Actions を実行すると自動表示されます。</div>`;
+        return;
+      }
+      const k = query.trim().toLowerCase();
+      app.innerHTML = "";
+      sectors
+        .filter(s => activeSector === "すべて" || s.name === activeSector)
+        .forEach(sec => {
+          const filtered = sec.items.filter(([code, name, tag]) =>
+            !k || code.toLowerCase().includes(k) || name.toLowerCase().includes(k) || tag.toLowerCase().includes(k) || sec.name.toLowerCase().includes(k)
+          );
+          if (!filtered.length) return;
+          const card = document.createElement("section");
+          card.className = "sec";
+          card.innerHTML = `<div class="sec-head"><span>${sec.name}</span><span>${filtered.length} 銘柄</span></div>`;
+          const grid = document.createElement("div");
+          grid.className = "grid";
+          filtered.forEach(([code, name, tag]) => {
+            const p = rates[code];
+            const wrap = document.createElement("div");
+            wrap.className = "tile-wrap";
+
+            const a = document.createElement("a");
+            a.className = "tile";
+            a.style.background = heatColor(p);
+            a.href = `https://jp.tradingview.com/chart/?symbol=TSE%3A${encodeURIComponent(code)}`;
+            a.target = "_blank";
+            a.rel = "noopener";
+            a.innerHTML = `<div class="top"><span>${code}</span><span>${fmtPct(p)}</span></div><div class="name">${name}</div><div class="tag">${tag}</div>`;
+            wrap.appendChild(a);
+
+            if (activeGroup === "reg1") {
+              const del = document.createElement("button");
+              del.type = "button";
+              del.className = "del-btn";
+              del.title = "登録1から削除";
+              del.textContent = "×";
+              del.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                reg1 = reg1.filter(c => c !== code);
+                saveReg1();
+                render();
+              };
+              wrap.appendChild(del);
+            }
+            grid.appendChild(wrap);
+          });
+          card.appendChild(grid);
+          app.appendChild(card);
+        });
+    }
+
+    async function loadAll() {
+      const status = document.getElementById("status");
+      let chgMsg = "chg.json 待機中";
+      try {
+        const sr = await fetch(`./stocks.json?t=${Date.now()}`, { cache: "no-store" });
+        if (sr.ok) {
+          const sd = await sr.json();
+          if (sd.groups) groups = { ...groups, ...sd.groups };
+        }
+      } catch {}
+      rebuildCatalog();
+      try {
+        const cr = await fetch(`./chg.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!cr.ok) throw new Error(cr.status);
+        const cd = await cr.json();
+        rates = cd.rates || {};
+        chgMsg = `更新: ${cd.updated_at || "取得済み"}（${Object.keys(rates).length}銘柄）`;
+      } catch {}
+      status.textContent = chgMsg;
+      renderChips();
+      render();
+    }
+
+    document.getElementById("btnReg").addEventListener("click", () => {
+      const input = document.getElementById("q");
+      const codes = parseCodes(input.value);
+      if (!codes.length) return alert("4桁の銘柄コードを入力してください。");
+      const before = reg1.length;
+      reg1 = [...new Set([...reg1, ...codes])];
+      saveReg1();
+      const added = reg1.length - before;
+      activeGroup = "reg1";
+      activeSector = "すべて";
+      query = "";
+      input.value = "";
+      document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.group === "reg1"));
+      renderChips();
+      render();
+      document.getElementById("status").textContent = `登録1に ${added} 銘柄追加（計 ${reg1.length} 銘柄）`;
+    });
+
+    document.getElementById("btnClearReg1").addEventListener("click", () => {
+      if (!confirm("登録1の銘柄をすべて削除しますか？")) return;
+      reg1 = [];
+      saveReg1();
+      activeSector = "すべて";
+      renderChips();
+      render();
+    });
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeGroup = btn.dataset.group;
+        activeSector = "すべて";
+        renderChips();
+        render();
+      });
+    });
+
+    document.getElementById("q").addEventListener("input", e => { query = e.target.value; render(); });
+    document.getElementById("btnReload").addEventListener("click", loadAll);
+    document.getElementById("btnReset").addEventListener("click", () => { query = ""; activeSector = "すべて"; document.getElementById("q").value = ""; renderChips(); render(); });
+
+    const dlg = document.getElementById("dlg");
+    document.getElementById("btnJson").addEventListener("click", () => dlg.showModal());
+    document.getElementById("dlgCancel").addEventListener("click", () => dlg.close());
+    document.getElementById("dlgApply").addEventListener("click", () => {
+      try {
+        const data = JSON.parse(document.getElementById("jsonInput").value);
+        rates = data.rates || data;
+        document.getElementById("status").textContent = `手動反映（${Object.keys(rates).length}銘柄）`;
+        render();
+        dlg.close();
+      } catch {
+        alert("JSON形式を確認してください。");
+      }
+    });
+
+    updateReg1Badge();
+    loadAll();
+  </script>
+</body>
+</html>

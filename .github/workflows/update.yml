@@ -16,7 +16,6 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      # ※ 最新の推奨タグ（例: v5 / v6 等）は GitHub の Releases / Marketplace で確認して合わせてください
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -32,5 +31,7 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "chore: update chg.json and stocks.json"
           fi
-          git pull --rebase --autostash origin HEAD
-          git push
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin main && git push origin HEAD:main && break
+            sleep 2
+          done

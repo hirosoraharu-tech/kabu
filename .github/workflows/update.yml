@@ -16,6 +16,7 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
+      # ※ 最新の推奨タグ（例: v5 / v6 等）は GitHub の Releases / Marketplace で確認して合わせてください
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0

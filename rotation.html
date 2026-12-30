@@ -62,15 +62,17 @@
     .pill { display: inline-block; font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: rgba(56,189,248,0.15); color: var(--accent); margin-bottom: 8px; }
     .info-box { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; font-size: 0.84rem; line-height: 1.5; }
     .stock-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    .stock-toolbar-controls { display: flex; gap: 6px; align-items: center; }
+    .stock-toolbar-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     select, .mini-toggle { background: #182334; color: var(--text); border: 1px solid #314766; border-radius: 7px; padding: 4px 8px; font-size: 0.75rem; cursor: pointer; }
     .mini-toggle.active { border-color: var(--accent); color: var(--accent); }
-    .stock-list { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+    .stock-list { display: flex; flex-direction: column; gap: 5px; }
+    .stock-list.compact { max-height: 360px; overflow-y: auto; padding-right: 2px; }
     .stock-row {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 7px 9px; border-radius: 8px; background: #152030; border: 1px solid #283a52;
       color: var(--text); text-decoration: none; font-size: 0.8rem;
     }
+    .stock-row:hover { border-color: var(--accent); }
     .stock-left { display: flex; gap: 7px; min-width: 0; }
     .stock-code { color: var(--accent); font-weight: 700; flex-shrink: 0; }
     .stock-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -116,6 +118,7 @@
           <strong id="stock-list-title">セクター登録銘柄</strong>
           <div class="stock-toolbar-controls">
             <button type="button" class="mini-toggle" id="reg1-filter-btn" onclick="toggleReg1Filter()">登録1のみ</button>
+            <button type="button" class="mini-toggle active" id="expand-btn" onclick="toggleExpand()">全件表示</button>
             <select id="stock-sort" onchange="renderDetail()">
               <option value="chg_desc">上昇率順</option>
               <option value="chg_asc">下落率順</option>
@@ -135,18 +138,38 @@
 
 <script>
 const SECTORS = [
-  { key: "防衛・航空", short: "防衛・航空", keywords: ["防衛", "航空", "重工", "空運"], lag: "即応（有事・地政学）", triggers: "防衛予算・有事報道で真っ先に反応。翌日は重工部品や部材へ波及しやすい。", next: "次に見る候補：宇宙・通信インフラ・重電", fallback: ["7011 三菱重", "7012 川重", "7013 IHI"] },
-  { key: "宇宙", short: "宇宙", keywords: ["宇宙", "衛星", "防衛"], lag: "即応〜材料（打上げ・契約）", triggers: "衛星・打上げ・政府契約ニュースで単独急騰しやすい。", next: "次に見る候補：防衛・航空・光通信/電波", fallback: ["186A アストロ", "290A Synspective", "9412 スカパー"] },
-  { key: "エネルギー・資源", short: "資源・エネ", keywords: ["エネルギー", "資源", "石油", "石炭", "鉱業", "商社"], lag: "即応（原油・中東）", triggers: "原油高や地政学リスクで先回り買い。商社・元売りも連動。", next: "次に見る候補：化学・素材・輸送コスト懸念", fallback: ["1605 INPEX", "5020 ENEOS", "8058 三菱商"] },
-  { key: "半導体装置・検査", short: "装置・検査", keywords: ["半導体装置", "装置", "検査", "半導体", "精密"], lag: "即応（米SOX・設備投資）", triggers: "海外半導体株や受注報道に即反応。値動きが荒くなりやすい。", next: "次に見る候補：半導体材料・メモリ", fallback: ["8035 東エレク", "6857 アドバン", "6146 ディスコ"] },
-  { key: "半導体材料・メモリ", short: "材料・メモリ", keywords: ["メモリ", "材料", "化学", "ガラス", "土石", "非鉄", "鉄鋼"], lag: "即応〜1日遅れ（需給・価格）", triggers: "ウエハ・基板・NAND市況の消化後に連動。", next: "次に見る候補：電子部品・データセンター電源", fallback: ["4063 信越化", "285A キオクシア", "4062 イビデン"] },
-  { key: "総合電機・FA", short: "電機・FA", keywords: ["電気機器", "電機", "FA", "機械", "ロボット", "重電"], lag: "1日遅れ（受注・中国景気）", triggers: "工作機械・ロボット・重電は決算や中国指標を挟んで動きやすい。", next: "次に見る候補：自動車部品・素材", fallback: ["6501 日立", "6954 ファナック", "6506 安川電"] },
-  { key: "自動車・モビリティ", short: "自動車", keywords: ["輸送用機器", "自動車", "モビリティ", "ゴム", "部品"], lag: "即応〜1日遅れ（為替）", triggers: "NYの円安進行を受けて寄り付き〜翌日へ反応。", next: "次に見る候補：タイヤ・電装・商社", fallback: ["7203 トヨタ", "6902 デンソー", "7267 ホンダ"] },
-  { key: "金融・メガバンク", short: "金融・銀行", keywords: ["銀行", "金融", "保険", "証券", "その他金融"], lag: "1日遅れ〜じわ高（金利）", triggers: "長期金利上昇や日銀観測の消化後に評価。", next: "次に見る候補：証券・リース・不動産", fallback: ["8306 三菱UFJ", "8316 三井住友", "8766 東京海上"] },
-  { key: "通信・IT", short: "通信・IT", keywords: ["情報・通信", "通信", "情報", "IT", "ソフト", "DX", "サービス"], lag: "連想・防衛/DX（政策・AI）", triggers: "DX・セキュリティ・海底ケーブルなどテーマ別に循環。", next: "次に見る候補：ゲーム・エンタメ・広告", fallback: ["9432 NTT", "4307 NRI", "6701 NEC"] },
-  { key: "ゲーム・エンタメ", short: "ゲーム・IP", keywords: ["ゲーム", "エンタメ", "娯楽", "IP", "放送"], lag: "個別材料（新作・IP・決算）", triggers: "新作発表・課金・映画興行など個別材料の比重が高い。", next: "次に見る候補：小売・EC・消費関連", fallback: ["7974 任天堂", "9697 カプコン", "9766 コナミG"] },
-  { key: "バイオ・製薬", short: "バイオ・薬", keywords: ["医薬品", "バイオ", "製薬", "創薬", "ヘルスケア"], lag: "材料/逃避（治験・リスクオフ）", triggers: "大手製薬は防衛的、バイオ創薬は治験・導出で乖離。", next: "次に見る候補：医療機器・生活必需品", fallback: ["2160 ジーエヌアイ", "4588 オンコリス", "4568 第一三共"] },
-  { key: "生活必需品・小売", short: "必需品・小売", keywords: ["食料品", "小売", "生活必需品", "日用品", "卸売", "水産"], lag: "遅行・逃避（内需・値上げ）", triggers: "指数調整や景気減速懸念で資金が退避しやすい。", next: "次に見る候補：高配当・食品・ディスカウント", fallback: ["4452 花王", "2802 味の素", "8267 イオン"] }
+  { key: "防衛・航空", short: "防衛・航空", keywords: ["防衛", "航空", "重工", "空運"], lag: "即応（有事・地政学）", triggers: "防衛予算・有事報道で真っ先に反応。翌日は重工部品や部材へ波及しやすい。", next: "次に見る候補：宇宙・通信インフラ・重電" },
+  { key: "宇宙", short: "宇宙", keywords: ["宇宙", "衛星", "防衛"], lag: "即応〜材料（打上げ・契約）", triggers: "衛星・打上げ・政府契約ニュースで単独急騰しやすい。", next: "次に見る候補：防衛・航空・光通信/電波" },
+  { key: "エネルギー・資源", short: "資源・エネ", keywords: ["エネルギー", "資源", "石油", "石炭", "鉱業", "商社"], lag: "即応（原油・中東）", triggers: "原油高や地政学リスクで先回り買い。商社・元売りも連動。", next: "次に見る候補：化学・素材・輸送コスト懸念" },
+  { key: "半導体装置・検査", short: "装置・検査", keywords: ["半導体装置", "装置", "検査", "半導体", "精密"], lag: "即応（米SOX・設備投資）", triggers: "海外半導体株や受注報道に即反応。値動きが荒くなりやすい。", next: "次に見る候補：半導体材料・メモリ" },
+  { key: "半導体材料・メモリ", short: "材料・メモリ", keywords: ["メモリ", "材料", "化学", "ガラス", "土石", "非鉄", "鉄鋼"], lag: "即応〜1日遅れ（需給・価格）", triggers: "ウエハ・基板・NAND市況の消化後に連動。", next: "次に見る候補：電子部品・データセンター電源" },
+  { key: "総合電機・FA", short: "電機・FA", keywords: ["電気機器", "電機", "FA", "機械", "ロボット", "重電"], lag: "1日遅れ（受注・中国景気）", triggers: "工作機械・ロボット・重電は決算や中国指標を挟んで動きやすい。", next: "次に見る候補：自動車部品・素材" },
+  { key: "自動車・モビリティ", short: "自動車", keywords: ["輸送用機器", "自動車", "モビリティ", "ゴム", "部品"], lag: "即応〜1日遅れ（為替）", triggers: "NYの円安進行を受けて寄り付き〜翌日へ反応。", next: "次に見る候補：タイヤ・電装・商社" },
+  { key: "金融・メガバンク", short: "金融・銀行", keywords: ["銀行", "金融", "保険", "証券", "その他金融"], lag: "1日遅れ〜じわ高（金利）", triggers: "長期金利上昇や日銀観測の消化後に評価。", next: "次に見る候補：証券・リース・不動産" },
+  { key: "通信・IT", short: "通信・IT", keywords: ["情報・通信", "通信", "情報", "IT", "ソフト", "DX", "サービス"], lag: "連想・防衛/DX（政策・AI）", triggers: "DX・セキュリティ・海底ケーブルなどテーマ別に循環。", next: "次に見る候補：ゲーム・エンタメ・広告" },
+  { key: "ゲーム・エンタメ", short: "ゲーム・IP", keywords: ["ゲーム", "エンタメ", "娯楽", "IP", "放送"], lag: "個別材料（新作・IP・決算）", triggers: "新作発表・課金・映画興行など個別材料の比重が高い。", next: "次に見る候補：小売・EC・消費関連" },
+  { key: "バイオ・製薬", short: "バイオ・薬", keywords: ["医薬品", "バイオ", "製薬", "創薬", "ヘルスケア"], lag: "材料/逃避（治験・リスクオフ）", triggers: "大手製薬は防衛的、バイオ創薬は治験・導出で乖離。", next: "次に見る候補：医療機器・生活必需品" },
+  { key: "生活必需品・小売", short: "必需品・小売", keywords: ["食料品", "小売", "生活必需品", "日用品", "卸売", "水産"], lag: "遅行・逃避（内需・値上げ）", triggers: "指数調整や景気減速懸念で資金が退避しやすい。", next: "次に見る候補：高配当・食品・ディスカウント" }
+];
+
+const SAMPLE_STOCKS = [
+  { code: "7011", name: "三菱重工業", sector: "防衛・航空", chg: 2.1 },
+  { code: "7012", name: "川崎重工業", sector: "防衛・航空", chg: 1.6 },
+  { code: "7013", name: "IHI", sector: "防衛・航空", chg: 1.2 },
+  { code: "186A", name: "アストロスケール", sector: "宇宙", chg: 3.4 },
+  { code: "1605", name: "INPEX", sector: "エネルギー・資源", chg: 1.3 },
+  { code: "5020", name: "ENEOS", sector: "エネルギー・資源", chg: 0.9 },
+  { code: "8035", name: "東京エレクトロン", sector: "半導体装置・検査", chg: -0.8 },
+  { code: "6857", name: "アドバンテスト", sector: "半導体装置・検査", chg: -1.4 },
+  { code: "4063", name: "信越化学工業", sector: "半導体材料・メモリ", chg: 0.5 },
+  { code: "285A", name: "キオクシア", sector: "半導体材料・メモリ", chg: 1.1 },
+  { code: "6501", name: "日立製作所", sector: "総合電機・FA", chg: 0.2 },
+  { code: "7203", name: "トヨタ自動車", sector: "自動車・モビリティ", chg: 0.4 },
+  { code: "8306", name: "三菱UFJ FG", sector: "金融・メガバンク", chg: 0.6 },
+  { code: "9432", name: "NTT", sector: "通信・IT", chg: 0.9 },
+  { code: "7974", name: "任天堂", sector: "ゲーム・エンタメ", chg: 1.2 },
+  { code: "2160", name: "ジーエヌアイ", sector: "バイオ・製薬", chg: 1.8 },
+  { code: "4452", name: "花王", sector: "生活必需品・小売", chg: -0.2 }
 ];
 
 const MODES = [
@@ -154,7 +177,7 @@ const MODES = [
   { key: "n225", label: "225" }, { key: "topix", label: "TOPIX" }
 ];
 
-let currentMode = "n225", selectedSector = SECTORS[0].key, onlyReg1 = false, liveData = null;
+let currentMode = "n225", selectedSector = SECTORS[0].key, onlyReg1 = false, expandAll = true, liveData = null;
 
 const normCode = (c) => String(c ?? "").replace(/\.T$/i, "").trim();
 const fmtPct = (v) => Number.isFinite(v) ? `${v >= 0 ? "+" : ""}${Number(v).toFixed(2)}%` : "--";
@@ -189,14 +212,14 @@ async function tryLoadLiveJson() {
       });
     }
     liveData = { chgMap, stocksJson };
-    document.getElementById("status-note").textContent = "chg.json / stocks.json 連動中";
+    document.getElementById("status-note").textContent = "chg.json / stocks.json 連動中（全件表示）";
   } catch {
     document.getElementById("status-note").textContent = "サンプル表示（JSON未配置時）";
   }
 }
 
 function extractList(sj, modeKey) {
-  if (!sj) return [];
+  if (!sj) return SAMPLE_STOCKS;
   if (Array.isArray(sj)) return sj;
   const aliases = {
     my: ["my", "my_stocks", "mine"],
@@ -222,7 +245,7 @@ function extractList(sj, modeKey) {
 
 function getPoolStocks(modeKey) {
   const sj = liveData?.stocksJson;
-  if (!sj) return [];
+  if (!sj) return SAMPLE_STOCKS;
   if (modeKey === "reg1") {
     const codes = new Set(getWatchlist1Codes());
     const all = extractList(sj, "topix");
@@ -310,21 +333,12 @@ function renderDetail() {
   document.getElementById("detail-next").innerHTML = `<strong>${s.next}</strong>`;
   document.getElementById("reg1-filter-btn").classList.toggle("active", onlyReg1);
 
-  const sortMode = document.getElementById("stock-sort").value;
-  let rows = getSectorStocks(s, currentMode);
-  let note = "";
+  const expandBtn = document.getElementById("expand-btn");
+  expandBtn.classList.toggle("active", expandAll);
+  expandBtn.textContent = expandAll ? "全件表示中" : "枠内スクロール";
 
-  if (!rows.length) {
-    const pool = getPoolStocks(currentMode);
-    const sampleSectors = [...new Set(pool.map(x => x.sector).filter(Boolean))].slice(0, 8).join(" / ");
-    note = liveData
-      ? `該当0件（代表例を表示中）。stocks.jsonのsector例: ${sampleSectors || "未設定"}`
-      : "サンプル代表銘柄を表示中";
-    rows = s.fallback.map((t, i) => {
-      const [code, ...rest] = t.split(" ");
-      return { code, name: rest.join(" ") || code, chg: Number((chg + (i - 1) * 0.4).toFixed(2)) };
-    });
-  }
+  const sortMode = document.getElementById("stock-sort").value;
+  const rows = getSectorStocks(s, currentMode);
 
   rows.sort((a, b) => {
     if (sortMode === "code_asc") return a.code.localeCompare(b.code, "ja");
@@ -333,18 +347,33 @@ function renderDetail() {
   });
 
   document.getElementById("stock-list-title").textContent = `セクター登録銘柄（${rows.length}件）`;
-  document.getElementById("detail-tickers").innerHTML =
-    (note ? `<div class="sub" style="margin-bottom:4px;">${note}</div>` : "") +
-    rows.map(r => `<a class="stock-row" target="_blank" rel="noopener" href="https://jp.tradingview.com/chart/?symbol=TSE:${encodeURIComponent(r.code)}"><span class="stock-left"><span class="stock-code">${r.code}</span><span class="stock-name">${r.name}</span></span><span class="stock-chg ${pctClass(r.chg)}">${fmtPct(r.chg)}</span></a>`).join("");
+  const listEl = document.getElementById("detail-tickers");
+  listEl.classList.toggle("compact", !expandAll);
+
+  if (!rows.length) {
+    const pool = getPoolStocks(currentMode);
+    const sampleSectors = [...new Set(pool.map(x => x.sector).filter(Boolean))].slice(0, 8).join(" / ");
+    listEl.innerHTML = `<div class="sub">該当する銘柄が0件です。stocks.jsonのsector表記: ${sampleSectors || "未設定"}</div>`;
+  } else {
+    listEl.innerHTML = rows.map(r => (
+      `<a class="stock-row" target="_blank" rel="noopener" href="https://jp.tradingview.com/chart/?symbol=TSE:${encodeURIComponent(r.code)}">` +
+      `<span class="stock-left"><span class="stock-code">${r.code}</span><span class="stock-name">${r.name}</span></span>` +
+      `<span class="stock-chg ${pctClass(r.chg)}">${fmtPct(r.chg)}</span></a>`
+    )).join("");
+  }
 
   const ranked = SECTORS.map((sec, i) => ({ key: sec.key, chg: getSectorChg(currentMode, i, sec) })).sort((a, b) => b.chg - a.chg);
-  document.getElementById("rank-list").innerHTML = ranked.map((r, i) => `<div class="rank-item ${r.key === selectedSector ? "active" : ""}" onclick="selectSector('${r.key}')"><span>${i + 1}. ${r.key}</span><span class="${pctClass(r.chg)}">${fmtPct(r.chg)}</span></div>`).join("");
+  document.getElementById("rank-list").innerHTML = ranked.map((r, i) => (
+    `<div class="rank-item ${r.key === selectedSector ? "active" : ""}" onclick="selectSector('${r.key}')">` +
+    `<span>${i + 1}. ${r.key}</span><span class="${pctClass(r.chg)}">${fmtPct(r.chg)}</span></div>`
+  )).join("");
 }
 
 function renderAll() { renderModes(); renderRing(); renderDetail(); }
 window.setMode = (k) => { currentMode = k; renderAll(); };
 window.selectSector = (k) => { selectedSector = k; renderAll(); };
 window.toggleReg1Filter = () => { onlyReg1 = !onlyReg1; renderDetail(); };
+window.toggleExpand = () => { expandAll = !expandAll; renderDetail(); };
 window.addEventListener("resize", renderRing);
 (async () => { renderSpokes(); await tryLoadLiveJson(); renderAll(); })();
 </script>

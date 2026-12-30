@@ -187,79 +187,80 @@ function getWatchlist1Codes() {
   return [];
 }
 
-function parseGroups(groupsNode) {
-  const rows = [];
-  if (!groupsNode) return rows;
-
-  const pushItem = (item, groupMeta = {}) => {
-    if (typeof item === "string" || typeof item === "number") {
-      const code = normCode(item);
-      if (!code) return;
-      rows.push({
-        code,
-        name: code,
-        sector: groupMeta.sector || "",
-        tag: groupMeta.tag || "",
-        mode: groupMeta.mode || "",
-        price: NaN,
-        chg: NaN
-      });
-      return;
-    }
-    if (!item || typeof item !== "object") return;
-    const code = normCode(item.code ?? item.ticker ?? item.symbol ?? item.id);
-    if (!code) return;
-    rows.push({
-      code,
-      name: item.name || item.title || code,
-      sector: item.sector || item.subsector || item.industry || groupMeta.sector || "",
-      tag: item.tag || groupMeta.tag || "",
-      mode: item.mode || groupMeta.mode || "",
-      price: pickNum(item, ["price", "close", "last", "c", "current"]),
-      chg: pickNum(item, ["chg", "pct", "change", "changePercent", "dp"])
-    });
-  };
-
-  if (Array.isArray(groupsNode)) {
-    for (const g of groupsNode) {
-      if (!g || typeof g !== "object") continue;
-      const meta = {
-        sector: g.sector || g.name || g.title || g.label || "",
-        tag: g.tag || g.key || "",
-        mode: g.mode || g.type || ""
-      };
-      const items = g.items || g.stocks || g.tickers || g.list || g.codes || [];
-      if (Array.isArray(items)) items.forEach(it => pushItem(it, meta));
-      else if (g.code != null) pushItem(g, meta);
-    }
-    return rows;
-  }
-
-  if (typeof groupsNode === "object") {
-    for (const [gk, gv] of Object.entries(groupsNode)) {
-      if (Array.isArray(gv)) {
-        const meta = { sector: gk, tag: gk, mode: gk };
-        gv.forEach(it => pushItem(it, meta));
-      } else if (gv && typeof gv === "object") {
-        const meta = {
-          sector: gv.sector || gv.name || gv.title || gk,
-          tag: gv.tag || gk,
-          mode: gv.mode || gk
-        };
-        const items = gv.items || gv.stocks || gv.tickers || gv.list || gv.codes;
-        if (Array.isArray(items)) {
-          items.forEach(it => pushItem(it, meta));
+function collectStocksRecursive(node, modeKey, sectorAcc, out) {
+  if (!node) return;
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      if (typeof item === "string" || typeof item === "number") {
+        const code = normCode(item);
+        if (code) out.push({ code, name: code, sector: sectorAcc, mode: modeKey, price: NaN, chg: NaN });
+      } else if (item && typeof item === "object") {
+        const code = normCode(item.code ?? item.ticker ?? item.symbol ?? item.id);
+        if (code) {
+          out.push({
+            code,
+            name: item.name || item.title || code,
+            sector: item.sector || item.subsector || item.industry || item.tag || sectorAcc,
+            mode: modeKey,
+            price: pickNum(item, ["price", "close", "last", "c", "current"]),
+            chg: pickNum(item, ["chg", "pct", "change", "changePercent", "dp"])
+          });
         } else {
-          for (const [ck, cv] of Object.entries(gv)) {
-            if (cv && typeof cv === "object" && (cv.code != null || cv.name != null || cv.chg != null || cv.price != null)) {
-              pushItem({ code: ck, ...cv }, meta);
-            }
-          }
+          const nextSec = item.sector || item.name || item.title || sectorAcc;
+          collectStocksRecursive(item.items || item.stocks || item.tickers || item.list || item, modeKey, nextSec, out);
         }
       }
     }
+    return;
   }
-  return rows;
+  if (typeof node === "object") {
+    for (const [k, v] of Object.entries(node)) {
+      if (/^[0-9A-Za-z]{3,5}(\.T)?$/.test(k) && v && typeof v === "object" && !Array.isArray(v)) {
+        const code = normCode(k);
+        out.push({
+          code,
+          name: v.name || v.title || code,
+          sector: v.sector || v.subsector || v.industry || v.tag || sectorAcc,
+          mode: modeKey,
+          price: pickNum(v, ["price", "close", "last", "c", "current"]),
+          chg: pickNum(v, ["chg", "pct", "change", "changePercent", "dp"])
+        });
+      } else {
+        collectStocksRecursive(v, modeKey, sectorAcc || k, out);
+      }
+    }
+  }
+}
+
+function parseGroupsRoot(stocksJson) {
+  const byMode = { my: [], n225: [], topix: [] };
+  const groups = stocksJson?.groups;
+  if (!groups || typeof groups !== "object") {
+    const fallback = [];
+    collectStocksRecursive(stocksJson, "topix", "", fallback);
+    byMode.topix = fallback;
+    return byMode;
+  }
+
+  const mapMode = (k) => {
+    const s = String(k).toLowerCase();
+    if (s.includes("my") || s.includes("マイ")) return "my";
+    if (s.includes("225") || s.includes("nikkei")) return "n225";
+    return "topix";
+  };
+
+  if (Array.isArray(groups)) {
+    for (const g of groups) {
+      const m = mapMode(g?.mode || g?.key || g?.id || g?.name || "topix");
+      collectStocksRecursive(g, m, g?.sector || "", byMode[m]);
+    }
+  } else {
+    for (const [k, v] of Object.entries(groups)) {
+      const m = mapMode(k);
+      collectStocksRecursive(v, m, "", byMode[m]);
+    }
+  }
+  return byMode;
 }
 
 async function tryLoadLiveJson() {
@@ -296,79 +297,81 @@ async function tryLoadLiveJson() {
       Object.entries(chgJson).forEach(([k, v]) => recordEntry(k, v));
     }
 
-    const parsed = parseGroups(stocksJson?.groups ?? stocksJson);
-    liveData = { chgMap, priceMap, nameMap, stocksJson, parsed };
-    document.getElementById("status-note").textContent = `連動中（${parsed.length}件）`;
+    const byMode = parseGroupsRoot(stocksJson);
+    const total = byMode.my.length + byMode.n225.length + byMode.topix.length;
+    liveData = { chgMap, priceMap, nameMap, stocksJson, byMode };
+    document.getElementById("status-note").textContent = `連動中（my:${byMode.my.length} / 225:${byMode.n225.length} / topix:${byMode.topix.length} / chg:${Object.keys(chgMap).length}）`;
+    if (total === 0 && Object.keys(chgMap).length === 0) {
+      document.getElementById("status-note").textContent = "JSON空データ";
+    }
   } catch {
     document.getElementById("status-note").textContent = "JSON未読込";
   }
 }
 
-function getAllParsedStocks() {
-  const rows = liveData?.parsed || [];
+function dedupStocks(list) {
   const seen = new Map();
-  for (const r of rows) {
+  for (const r of list) {
     const prev = seen.get(r.code);
     if (!prev) {
       seen.set(r.code, { ...r });
     } else {
       if (!prev.sector && r.sector) prev.sector = r.sector;
-      if (!prev.tag && r.tag) prev.tag = r.tag;
       if (prev.name === prev.code && r.name !== r.code) prev.name = r.name;
+      if (!Number.isFinite(prev.price) && Number.isFinite(r.price)) prev.price = r.price;
+      if (!Number.isFinite(prev.chg) && Number.isFinite(r.chg)) prev.chg = r.chg;
     }
   }
   return Array.from(seen.values());
 }
 
 function getPoolStocks(modeKey) {
-  const all = getAllParsedStocks();
-  if (!all.length) return [];
+  if (!liveData) return [];
+  const bm = liveData.byMode || { my: [], n225: [], topix: [] };
   if (modeKey === "reg1") {
     const codes = new Set(getWatchlist1Codes());
+    const all = dedupStocks([...bm.topix, ...bm.n225, ...bm.my]);
     return all.filter(s => codes.has(s.code));
   }
-  const modeFiltered = all.filter(s => {
-    const m = String(s.mode || "").toLowerCase();
-    if (modeKey === "my") return m.includes("my") || m.includes("マイ");
-    if (modeKey === "n225") return m.includes("225") || m.includes("nikkei");
-    if (modeKey === "topix") return m.includes("topix") || m.includes("all");
-    return false;
-  });
-  return modeFiltered.length ? modeFiltered : all;
+  const list = bm[modeKey] || [];
+  if (list.length) return dedupStocks(list);
+  return dedupStocks([...bm.topix, ...bm.n225, ...bm.my]);
+}
+
+function enrichRow(s) {
+  const code = s.code;
+  const chg = Number.isFinite(liveData?.chgMap?.[code]) ? liveData.chgMap[code] : s.chg;
+  const price = Number.isFinite(liveData?.priceMap?.[code]) ? liveData.priceMap[code] : s.price;
+  return {
+    code,
+    name: (s.name && s.name !== code) ? s.name : (liveData?.nameMap?.[code] || code),
+    sector: s.sector || "",
+    price,
+    chg: Number.isFinite(chg) ? chg : NaN
+  };
 }
 
 function getSectorStocks(sectorObj, modeKey) {
-  const all = getAllParsedStocks();
+  if (!liveData) return [];
+  const bm = liveData.byMode || { my: [], n225: [], topix: [] };
   let pool = getPoolStocks(modeKey);
   if (onlyReg1) {
     const codes = new Set(getWatchlist1Codes());
-    pool = all.filter(s => codes.has(s.code));
+    pool = dedupStocks([...bm.topix, ...bm.n225, ...bm.my]).filter(s => codes.has(s.code));
   }
 
-  let matched = pool.filter(s => {
-    const hay = `${s.sector || ""} ${s.tag || ""} ${s.mode || ""}`;
+  const matched = pool.filter(s => {
+    const hay = `${s.sector || ""}`;
     return sectorObj.keywords.some(k => hay.includes(k));
   });
 
-  if (!matched.length && !onlyReg1 && modeKey !== "topix") {
-    matched = all.filter(s => {
-      const hay = `${s.sector || ""} ${s.tag || ""} ${s.mode || ""}`;
-      return sectorObj.keywords.some(k => hay.includes(k));
-    });
-  }
+  if (matched.length) return matched.map(enrichRow);
 
-  return matched.map(s => {
-    const code = s.code;
-    const chg = Number.isFinite(liveData?.chgMap?.[code]) ? liveData.chgMap[code] : s.chg;
-    const price = Number.isFinite(liveData?.priceMap?.[code]) ? liveData.priceMap[code] : s.price;
-    return {
-      code,
-      name: (s.name && s.name !== code) ? s.name : (liveData?.nameMap?.[code] || code),
-      sector: s.sector || "",
-      price,
-      chg: Number.isFinite(chg) ? chg : NaN
-    };
-  });
+  // sector情報が空・未分類のJSONでも、現在のモード（またはchg.json）の銘柄一覧を出して確認できるようにする
+  if (pool.length) return pool.map(enrichRow);
+
+  const chgKeys = Object.keys(liveData.chgMap || {});
+  return chgKeys.map(code => enrichRow({ code, name: code, sector: "", price: NaN, chg: NaN }));
 }
 
 function getSectorChg(modeKey, idx, sectorObj) {
@@ -451,11 +454,7 @@ function renderDetail() {
   listEl.classList.toggle("compact", !expandAll);
 
   if (!rows.length) {
-    const groupsObj = liveData?.stocksJson?.groups;
-    const gKeys = groupsObj && typeof groupsObj === "object"
-      ? (Array.isArray(groupsObj) ? groupsObj.map(x => x?.name || x?.sector || x?.key).filter(Boolean).slice(0, 8).join(", ") : Object.keys(groupsObj).slice(0, 8).join(", "))
-      : "なし";
-    listEl.innerHTML = `<div class="sub">該当する銘柄が0件です（groups: ${gKeys}）。</div>`;
+    listEl.innerHTML = `<div class="sub">表示できる銘柄がありません。</div>`;
   } else {
     listEl.innerHTML = rows.map(r => (
       `<a class="stock-row" target="_blank" rel="noopener" href="https://jp.tradingview.com/chart/?symbol=TSE:${encodeURIComponent(r.code)}">` +

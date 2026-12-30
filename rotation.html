@@ -79,26 +79,12 @@
     /* ヒートマップ（タイル表示） */
     .heatmap-box { margin-top: 12px; }
     .heatmap-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    .heatmap-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
-      gap: 6px;
-    }
-    @media (max-width: 600px) {
-      .heatmap-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-    }
+    .heatmap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 6px; }
+    @media (max-width: 600px) { .heatmap-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; } }
     .hm-tile {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 4px;
-      padding: 7px 8px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: var(--text);
-      text-decoration: none;
-      background: #162234;
-      min-height: 76px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+      padding: 7px 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text); text-decoration: none; background: #162234; min-height: 76px;
       transition: transform 0.12s, border-color 0.12s;
     }
     .hm-tile:hover { transform: translateY(-1px); border-color: var(--accent); }
@@ -226,8 +212,8 @@ const TV_URLS = {
 
 let currentMode = "n225", selectedSector = SECTORS[0].key, onlyReg1 = false, expandAll = true, liveData = null;
 
-const normCode = (c) => String(c ?? "").replace(/\.T$/i, "").trim();
-const isCodeLike = (s) => /^[0-9]{4}$|^[0-9]{3}[A-Za-z]$|^[0-9A-Za-z]{4,5}$/.test(normCode(s));
+const normCode = (c) => String(c ?? "").replace(/\.T$/i, "").trim().toUpperCase();
+const isCodeLike = (s) => /^[0-9]{4}$|^[0-9]{3}[A-Z]$|^[0-9A-Z]{4,5}$/.test(normCode(s));
 const fmtPct = (v) => Number.isFinite(v) ? `${v >= 0 ? "+" : ""}${Number(v).toFixed(2)}%` : "--";
 const fmtPrice = (v) => Number.isFinite(v) && v > 0 ? `${Number(v).toLocaleString("ja-JP", { maximumFractionDigits: 2 })}円` : "--";
 const pctClass = (v) => !Number.isFinite(v) ? "flat-txt" : (v >= 0 ? "up-txt" : "down-txt");
@@ -235,12 +221,8 @@ const pctClass = (v) => !Number.isFinite(v) ? "flat-txt" : (v >= 0 ? "up-txt" : 
 function tileBg(chg) {
   if (!Number.isFinite(chg)) return "rgba(30, 44, 66, 0.85)";
   const intensity = Math.min(1, Math.abs(chg) / 4);
-  if (chg >= 0) {
-    const a = (0.18 + intensity * 0.42).toFixed(2);
-    return `rgba(22, 163, 74, ${a})`;
-  }
-  const a = (0.18 + intensity * 0.45).toFixed(2);
-  return `rgba(220, 38, 38, ${a})`;
+  if (chg >= 0) return `rgba(22, 163, 74, ${(0.18 + intensity * 0.42).toFixed(2)})`;
+  return `rgba(220, 38, 38, ${(0.18 + intensity * 0.45).toFixed(2)})`;
 }
 
 function parseNumLoose(v) {
@@ -330,7 +312,7 @@ function collectStocksRecursive(node, modeKey, sectorAcc, out) {
             name: String(item.name || item.title || code),
             sector: String(item.sector || item.subsector || item.industry || item.tag || sectorAcc || ""),
             mode: modeKey,
-            price: pickNum(item, ["price", "close", "last", "c", "current"]),
+            price: pickNum(item, ["price", "close", "last", "c", "current", "p"]),
             chg: pickNum(item, ["chg", "pct", "change", "changePercent", "dp", "ret"])
           });
         } else {
@@ -350,7 +332,7 @@ function collectStocksRecursive(node, modeKey, sectorAcc, out) {
           name: String(v.name || v.title || code),
           sector: String(v.sector || v.subsector || v.industry || v.tag || sectorAcc || ""),
           mode: modeKey,
-          price: pickNum(v, ["price", "close", "last", "c", "current"]),
+          price: pickNum(v, ["price", "close", "last", "c", "current", "p"]),
           chg: pickNum(v, ["chg", "pct", "change", "changePercent", "dp", "ret"])
         });
       } else {
@@ -403,7 +385,7 @@ async function tryLoadLiveJson() {
 
     const recordEntry = (codeRaw, v) => {
       const code = normCode(codeRaw);
-      if (!code) return;
+      if (!code || !isCodeLike(code)) return;
       if (Array.isArray(v)) {
         const chg = parseNumLoose(v[0]);
         const price = parseNumLoose(v[1]);
@@ -412,8 +394,8 @@ async function tryLoadLiveJson() {
         return;
       }
       if (typeof v === "object" && v !== null) {
-        const chg = pickNum(v, ["chg", "pct", "change", "changePercent", "dp", "ret", "ratio"]);
-        const price = pickNum(v, ["price", "close", "last", "c", "current"]);
+        const chg = pickNum(v, ["chg", "pct", "change", "changePercent", "dp", "ret", "ratio", "diff_pct"]);
+        const price = pickNum(v, ["price", "close", "last", "c", "current", "p", "val"]);
         if (Number.isFinite(chg)) chgMap[code] = chg;
         if (Number.isFinite(price)) priceMap[code] = price;
         if (v.name) nameMap[code] = String(v.name);
@@ -424,19 +406,32 @@ async function tryLoadLiveJson() {
       }
     };
 
-    const chgRoot = (chgJson && typeof chgJson === "object" && !Array.isArray(chgJson) && chgJson.data && typeof chgJson.data === "object")
-      ? chgJson.data : chgJson;
+    const scanChg = (node) => {
+      if (!node) return;
+      if (Array.isArray(node)) {
+        node.forEach(x => {
+          if (x && typeof x === "object") {
+            const c = x.code ?? x.ticker ?? x.symbol;
+            if (c != null) recordEntry(c, x);
+            else scanChg(x);
+          }
+        });
+        return;
+      }
+      if (typeof node === "object") {
+        for (const [k, v] of Object.entries(node)) {
+          if (isCodeLike(k)) recordEntry(k, v);
+          else if (v && typeof v === "object") scanChg(v);
+        }
+      }
+    };
 
-    if (Array.isArray(chgRoot)) {
-      chgRoot.forEach(x => { if (x?.code != null) recordEntry(x.code, x); });
-    } else if (chgRoot && typeof chgRoot === "object") {
-      Object.entries(chgRoot).forEach(([k, v]) => recordEntry(k, v));
-    }
+    scanChg(chgJson);
 
     const byMode = parseGroupsRoot(stocksJson);
     liveData = { chgMap, priceMap, nameMap, sectorMap, stocksJson, byMode };
     document.getElementById("status-note").textContent =
-      `連動中（my:${byMode.my.length} / 225:${byMode.n225.length} / topix:${byMode.topix.length} / chg:${Object.keys(chgMap).length}）`;
+      `連動中（my:${byMode.my.length} / 225:${byMode.n225.length} / topix:${byMode.topix.length} / chg:${Object.keys(chgMap).length} / price:${Object.keys(priceMap).length}）`;
   } catch {
     document.getElementById("status-note").textContent = "JSON未読込";
   }

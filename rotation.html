@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>セクターローテーション・レーダー</title>
+  <title>セクターローテーション・レーダー（12セクター）</title>
   <style>
     :root {
       --bg: #0b1018;
@@ -11,10 +11,6 @@
       --border: #263449;
       --text: #e6edf7;
       --muted: #8fa2bd;
-      --up: #16a34a;
-      --up-bg: rgba(22, 163, 74, 0.18);
-      --down: #dc2626;
-      --down-bg: rgba(220, 38, 38, 0.18);
       --accent: #38bdf8;
     }
     * { box-sizing: border-box; }
@@ -25,7 +21,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
       padding: 14px;
     }
-    .wrap { max-width: 1080px; margin: 0 auto; }
+    .wrap { max-width: 1140px; margin: 0 auto; }
     header {
       display: flex; flex-wrap: wrap; gap: 10px;
       align-items: center; justify-content: space-between;
@@ -34,7 +30,6 @@
     h1 { font-size: 1.15rem; margin: 0; letter-spacing: 0.03em; }
     .sub { color: var(--muted); font-size: 0.8rem; }
 
-    /* 4モード横断サマリー */
     .mode-bar {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 8px; margin-bottom: 14px;
@@ -50,75 +45,71 @@
     .up-txt { color: #4ade80; }
     .down-txt { color: #f87171; }
 
-    /* メインレイアウト */
     .grid-main {
-      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
       gap: 14px; align-items: start;
     }
-    @media (max-width: 860px) {
+    @media (max-width: 900px) {
       .mode-bar { grid-template-columns: repeat(2, 1fr); }
       .grid-main { grid-template-columns: 1fr; }
     }
 
-    /* 円環レーダー */
     .radar-card {
       background: var(--panel); border: 1px solid var(--border);
       border-radius: 16px; padding: 14px;
     }
     .ring-wrap {
-      position: relative; width: 100%; aspect-ratio: 1 / 1; max-width: 560px;
+      position: relative; width: 100%; aspect-ratio: 1 / 1; max-width: 640px;
       margin: 0 auto; border-radius: 50%;
-      background:
-        conic-gradient(
-          from -15deg,
-          rgba(234, 179, 8, 0.18) 0deg 60deg,
-          rgba(34, 197, 94, 0.18) 60deg 120deg,
-          rgba(56, 189, 248, 0.18) 120deg 180deg,
-          rgba(168, 85, 247, 0.18) 180deg 240deg,
-          rgba(239, 68, 68, 0.18) 240deg 300deg,
-          rgba(249, 115, 22, 0.18) 300deg 360deg
-        );
+      background: repeating-conic-gradient(
+        from -15deg,
+        rgba(56, 189, 248, 0.08) 0deg 30deg,
+        rgba(148, 163, 184, 0.04) 30deg 60deg
+      );
       border: 2px solid var(--border);
       display: flex; align-items: center; justify-content: center;
     }
     .ring-inner {
       position: relative; z-index: 2;
-      width: 44%; aspect-ratio: 1 / 1; border-radius: 50%;
+      width: 34%; aspect-ratio: 1 / 1; border-radius: 50%;
       background: #0d1420; border: 2px solid #3b5275;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; padding: 10px;
+      text-align: center; padding: 8px;
     }
-    .ring-inner .kicker { font-size: 0.7rem; color: var(--accent); font-weight: 700; }
-    .ring-inner .title { font-size: 0.92rem; font-weight: 700; margin: 2px 0 6px; }
+    .ring-inner .kicker { font-size: 0.64rem; color: var(--accent); font-weight: 700; }
+    .ring-inner .title { font-size: 0.86rem; font-weight: 700; margin: 2px 0 5px; }
     .mini-modes {
-      width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
-      font-size: 0.68rem;
+      width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+      font-size: 0.62rem;
     }
     .mini-modes div {
-      background: rgba(255,255,255,0.04); border-radius: 6px; padding: 3px 4px;
+      background: rgba(255,255,255,0.04); border-radius: 5px; padding: 2px 3px;
     }
+
     .sector-node {
       position: absolute; z-index: 3;
       transform: translate(-50%, -50%);
-      width: 118px; padding: 7px 8px; border-radius: 10px;
-      background: rgba(13, 20, 32, 0.92); border: 1px solid var(--border);
+      width: 108px; padding: 6px 6px; border-radius: 9px;
+      background: rgba(13, 20, 32, 0.94); border: 1px solid var(--border);
       color: var(--text); text-align: center; cursor: pointer;
       transition: 0.15s;
     }
-    @media (max-width: 520px) {
-      .sector-node { width: 88px; padding: 5px 4px; }
-      .sector-node .s-name { font-size: 0.68rem; }
-      .sector-node .s-chg { font-size: 0.78rem; }
-      .sector-node .s-lag { display: none; }
+    @media (max-width: 600px) {
+      .sector-node { width: 76px; padding: 4px 3px; border-radius: 7px; }
+      .s-name { font-size: 0.6rem; line-height: 1.15; }
+      .s-chg { font-size: 0.7rem; }
+      .s-lag { display: none; }
+      .ring-inner { width: 32%; }
+      .ring-inner .title { font-size: 0.72rem; }
+      .mini-modes { font-size: 0.54rem; }
     }
     .sector-node:hover, .sector-node.selected {
-      border-color: var(--accent); transform: translate(-50%, -50%) scale(1.05);
+      border-color: var(--accent); transform: translate(-50%, -50%) scale(1.06);
     }
-    .s-name { font-size: 0.76rem; font-weight: 700; }
-    .s-chg { font-size: 0.88rem; font-weight: 700; margin-top: 1px; }
-    .s-lag { font-size: 0.64rem; color: var(--muted); margin-top: 2px; }
+    .s-name { font-size: 0.7rem; font-weight: 700; line-height: 1.2; }
+    .s-chg { font-size: 0.82rem; font-weight: 700; margin-top: 1px; }
+    .s-lag { font-size: 0.58rem; color: var(--muted); margin-top: 1px; }
 
-    /* 右側：材料反応＆次の探索メモ */
     .side-card {
       background: var(--panel); border: 1px solid var(--border);
       border-radius: 16px; padding: 14px;
@@ -140,6 +131,14 @@
       background: #1b283b; border: 1px solid #314766; color: var(--text);
       text-decoration: none;
     }
+    .rank-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+    .rank-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 9px; border-radius: 8px; font-size: 0.8rem;
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .rank-item.active { border-color: var(--accent); }
     .legend { font-size: 0.75rem; color: var(--muted); margin-top: 10px; }
   </style>
 </head>
@@ -147,8 +146,8 @@
 <div class="wrap">
   <header>
     <div>
-      <h1>セクターローテーション・レーダー</h1>
-      <div class="sub">材料の「即応／1日遅れ」を把握し、次のセクターへ情報を取りに行くためのマップ</div>
+      <h1>セクターローテーション・レーダー（12セクター）</h1>
+      <div class="sub">材料の「即応／1日遅れ」を把握し、次のセクターへ情報を取りに行くマップ</div>
     </div>
     <div class="sub" id="status-note">データ読込中...</div>
   </header>
@@ -159,12 +158,12 @@
     <div class="radar-card">
       <div class="ring-wrap" id="ring-wrap">
         <div class="ring-inner">
-          <div class="kicker">ROTATION RADAR</div>
+          <div class="kicker">12 SECTORS</div>
           <div class="title" id="center-mode-label">マイ銘柄</div>
           <div class="mini-modes" id="center-mini-modes"></div>
         </div>
       </div>
-      <div class="legend">※ 円環は「気づき用マップ」です。タップすると右側に材料反応の目安と次に見るべきセクターを表示します。</div>
+      <div class="legend">※ 12分割の気づき用マップです。タップすると右側に材料反応と次に見るセクターを表示します。</div>
     </div>
 
     <div class="side-card">
@@ -176,62 +175,36 @@
         <strong>チェック用銘柄（クリックでTradingView）</strong>
         <div class="ticker-list" id="detail-tickers"></div>
       </div>
+      <div class="info-box">
+        <strong>12セクター 騰落順（タップで選択）</strong>
+        <div class="rank-list" id="rank-list"></div>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
 const SECTORS = [
-  {
-    key: "防衛・宇宙", angle: -90, lag: "即応（有事・地政学）",
-    triggers: "有事・軍拡・衛星/打上げ報道で真っ先に反応しやすい。翌日は部品・部材へ波及することもある。",
-    next: "次に見る候補：半導体材料・重電・通信インフラ",
-    tickers: ["7011 三菱重", "7013 IHI", "186A アストロ"]
-  },
-  {
-    key: "エネルギー・資源", angle: -30, lag: "即応（原油・為替）",
-    triggers: "中東緊迫や原油高で先回り買いが入りやすい。円安時は商社・元売りも連動。",
-    next: "次に見る候補：化学・素材・輸送コスト懸念の空運/小売",
-    tickers: ["1605 INPEX", "5020 ENEOS", "8058 三菱商"]
-  },
-  {
-    key: "半導体・AI", angle: 30, lag: "即応〜連想（米株・決算）",
-    triggers: "米SOXや設備投資ニュースに即反応。装置→材料→メモリの順で時間差が出ることがある。",
-    next: "次に見る候補：電子部品・データセンター電源/冷却",
-    tickers: ["8035 東エレク", "6857 アドバン", "285A キオクシア"]
-  },
-  {
-    key: "輸出・自動車", angle: 90, lag: "即応〜1日遅れ（為替）",
-    triggers: "NY市場の円安進行を受けて東京の寄り付き〜翌日にかけて反応しやすい。",
-    next: "次に見る候補：自動車部品・FA・工場自動化",
-    tickers: ["7203 トヨタ", "6902 デンソー", "6954 ファナック"]
-  },
-  {
-    key: "金融・金利", angle: 150, lag: "1日遅れ〜じわ高（金利）",
-    triggers: "長期金利上昇や日銀観測の消化後に評価されやすい。メガバンク→地銀/保険の順も確認。",
-    next: "次に見る候補：不動産（金利上昇時は逆風になりやすいか確認）",
-    tickers: ["8306 三菱UFJ", "8316 三井住友", "8766 東京海上"]
-  },
-  {
-    key: "生活必需品・創薬", angle: 210, lag: "遅行・逃避（リスクオフ）",
-    triggers: "指数調整や景気減速懸念が強まった局面で資金が退避しやすい。創薬は治験/材料で単独反応。",
-    next: "次に見る候補：高配当・内需ディフェンシブ・決算期待銘柄",
-    tickers: ["4452 花王", "4568 第一三共", "2160 ジーエヌアイ"]
-  }
+  { key: "防衛・航空", lag: "即応（有事・地政学）", triggers: "防衛予算・有事報道で真っ先に反応。翌日は重工部品や部材へ波及しやすい。", next: "次に見る候補：宇宙・通信インフラ・重電", tickers: ["7011 三菱重", "7012 川重", "7013 IHI"] },
+  { key: "宇宙", lag: "即応〜材料（打上げ・契約）", triggers: "衛星・打上げ・政府契約ニュースで単独急騰しやすい。", next: "次に見る候補：防衛・航空・光通信/電波", tickers: ["186A アストロ", "290A Synspective", "9412 スカパー"] },
+  { key: "エネルギー・資源", lag: "即応（原油・中東）", triggers: "原油高や地政学リスクで先回り買い。商社・元売りも連動。", next: "次に見る候補：化学・素材・輸送コスト懸念", tickers: ["1605 INPEX", "5020 ENEOS", "8058 三菱商"] },
+  { key: "半導体装置・検査", lag: "即応（米SOX・設備投資）", triggers: "海外半導体株や受注報道に即反応。値動きが荒くなりやすい。", next: "次に見る候補：半導体材料・メモリ", tickers: ["8035 東エレク", "6857 アドバン", "6146 ディスコ"] },
+  { key: "半導体材料・メモリ", lag: "即応〜1日遅れ（需給・価格）", triggers: "ウエハ・基板・NAND市況の消化後に連動。装置より遅れることがある。", next: "次に見る候補：電子部品・データセンター電源", tickers: ["4063 信越化", "285A キオクシア", "4062 イビデン"] },
+  { key: "総合電機・FA", lag: "1日遅れ（受注・中国景気）", triggers: "工作機械・ロボット・重電は決算や中国指標を挟んで動きやすい。", next: "次に見る候補：自動車部品・素材", tickers: ["6501 日立", "6954 ファナック", "6506 安川電"] },
+  { key: "自動車・モビリティ", lag: "即応〜1日遅れ（為替）", triggers: "NYの円安進行を受けて寄り付き〜翌日へ反応。部品はワンテンポ遅れがち。", next: "次に見る候補：タイヤ・電装・商社", tickers: ["7203 トヨタ", "6902 デンソー", "7267 ホンダ"] },
+  { key: "金融・メガバンク", lag: "1日遅れ〜じわ高（金利）", triggers: "長期金利上昇や日銀観測の消化後に評価。保険・地銀も確認。", next: "次に見る候補：証券・リース・不動産の逆風確認", tickers: ["8306 三菱UFJ", "8316 三井住友", "8766 東京海上"] },
+  { key: "通信・IT", lag: "連想・防衛/DX（政策・AI）", triggers: "DX・セキュリティ・海底ケーブルなどテーマ別に資金が循環。", next: "次に見る候補：ゲーム・エンタメ・広告", tickers: ["9432 NTT", "4307 NRI", "6701 NEC"] },
+  { key: "ゲーム・エンタメ", lag: "個別材料（新作・IP・決算）", triggers: "指数より新作発表・課金・映画興行など個別材料の比重が高い。", next: "次に見る候補：小売・EC・消費関連", tickers: ["7974 任天堂", "9697 カプコン", "9766 コナミG"] },
+  { key: "バイオ・製薬", lag: "材料/逃避（治験・リスクオフ）", triggers: "大手製薬は防衛的、バイオ創薬は治験・導出でセクター平均から乖離。", next: "次に見る候補：医療機器・生活必需品", tickers: ["2160 ジーエヌアイ", "4588 オンコリス", "4568 第一三共"] },
+  { key: "生活必需品・小売", lag: "遅行・逃避（内需・値上げ）", triggers: "指数調整や景気減速懸念で資金が退避しやすい。", next: "次に見る候補：高配当・食品・ディスカウント", tickers: ["4452 花王", "2802 味の素", "8267 イオン"] }
 ];
 
-const DEMO_MODE_AVG = {
-  my: 0.85,
-  reg1: 1.42,
-  n225: -0.31,
-  topix: -0.18
-};
-
+const DEMO_MODE_AVG = { my: 0.85, reg1: 1.42, n225: -0.31, topix: -0.18 };
 const DEMO_SECTOR_CHG = {
-  my:        { "防衛・宇宙": 2.1, "エネルギー・資源": 1.3, "半導体・AI": -0.8, "輸出・自動車": 0.4, "金融・金利": 0.6, "生活必需品・創薬": 1.5 },
-  reg1:      { "防衛・宇宙": 3.2, "エネルギー・資源": 1.9, "半導体・AI": 2.4, "輸出・自動車": -0.2, "金融・金利": 0.5, "生活必需品・創薬": 0.9 },
-  n225:      { "防衛・宇宙": 1.4, "エネルギー・資源": 0.8, "半導体・AI": -1.2, "輸出・自動車": -0.5, "金融・金利": -0.4, "生活必需品・創薬": 0.3 },
-  topix:     { "防衛・宇宙": 1.1, "エネルギー・資源": 0.5, "半導体・AI": -0.6, "輸出・自動車": -0.2, "金融・金利": -0.3, "生活必需品・創薬": 0.4 }
+  my:    [2.1, 3.4, 1.3, -0.8, 0.5, 0.2, 0.4, 0.6, 0.9, 1.2, 1.8, -0.2],
+  reg1:  [3.2, 4.1, 1.9, 2.4, 1.1, 0.7, -0.2, 0.5, 1.3, 0.4, 2.7, 0.3],
+  n225:  [1.4, 1.8, 0.8, -1.2, -0.6, -0.5, -0.5, -0.4, 0.2, 0.4, -0.1, 0.3],
+  topix: [1.1, 1.3, 0.5, -0.6, -0.3, -0.2, -0.2, -0.3, 0.1, 0.2, 0.1, 0.4]
 };
 
 const MODES = [
@@ -256,9 +229,7 @@ async function tryLoadLiveJson() {
       fetch("./stocks.json", { cache: "no-store" })
     ]);
     if (!chgRes.ok || !stocksRes.ok) throw new Error("no json");
-    const chgJson = await chgRes.json();
-    const stocksJson = await stocksRes.json();
-    liveChg = { chgJson, stocksJson };
+    liveChg = { chgJson: await chgRes.json(), stocksJson: await stocksRes.json() };
     document.getElementById("status-note").textContent = "chg.json / stocks.json 連動中";
   } catch {
     document.getElementById("status-note").textContent = "サンプル表示（JSON未配置時）";
@@ -268,37 +239,30 @@ async function tryLoadLiveJson() {
 function getModeAvg(modeKey) {
   if (!liveChg) return DEMO_MODE_AVG[modeKey];
   const map = liveChg.chgJson || {};
-  let list = [];
-  if (modeKey === "reg1") {
-    const saved = JSON.parse(localStorage.getItem("watch1_codes") || "[]");
-    list = saved;
-  } else {
-    const arr = liveChg.stocksJson?.[modeKey] || [];
-    list = arr.map(x => x.code);
-  }
-  const vals = list.map(c => Number(map[c]?.chg)).filter(Number.isFinite);
-  if (!vals.length) return DEMO_MODE_AVG[modeKey];
-  return vals.reduce((a, b) => a + b, 0) / vals.length;
+  const codes = modeKey === "reg1"
+    ? JSON.parse(localStorage.getItem("watch1_codes") || "[]")
+    : (liveChg.stocksJson?.[modeKey] || []).map(x => x.code);
+  const vals = codes.map(c => Number(map[c]?.chg)).filter(Number.isFinite);
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : DEMO_MODE_AVG[modeKey];
 }
 
-function getSectorChg(modeKey, sectorKey) {
-  if (!liveChg) return DEMO_SECTOR_CHG[modeKey]?.[sectorKey] ?? 0;
+function getSectorChg(modeKey, idx, sectorKey) {
+  const fallback = DEMO_SECTOR_CHG[modeKey]?.[idx] ?? 0;
+  if (!liveChg) return fallback;
   const map = liveChg.chgJson || {};
-  const arr = (liveChg.stocksJson?.all || []).filter(s => (s.sector || "").includes(sectorKey.split("・")[0]));
+  const head = sectorKey.split("・")[0];
+  const arr = (liveChg.stocksJson?.all || []).filter(s => (s.sector || "").includes(head));
   const vals = arr.map(s => Number(map[s.code]?.chg)).filter(Number.isFinite);
-  if (!vals.length) return DEMO_SECTOR_CHG[modeKey]?.[sectorKey] ?? 0;
-  return vals.reduce((a, b) => a + b, 0) / vals.length;
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : fallback;
 }
 
 function renderModes() {
-  const bar = document.getElementById("mode-bar");
-  bar.innerHTML = MODES.map(m => {
+  document.getElementById("mode-bar").innerHTML = MODES.map(m => {
     const v = getModeAvg(m.key);
-    const cls = v >= 0 ? "up-txt" : "down-txt";
     return `
       <button class="mode-btn ${m.key === currentMode ? "active" : ""}" onclick="setMode('${m.key}')">
         <div class="name">${m.label}</div>
-        <div class="val ${cls}">${fmtPct(v)}</div>
+        <div class="val ${v >= 0 ? "up-txt" : "down-txt"}">${fmtPct(v)}</div>
       </button>
     `;
   }).join("");
@@ -307,23 +271,22 @@ function renderModes() {
   document.getElementById("center-mode-label").textContent = modeObj.label;
   document.getElementById("center-mini-modes").innerHTML = MODES.map(m => {
     const v = getModeAvg(m.key);
-    const cls = v >= 0 ? "up-txt" : "down-txt";
-    return `<div>${m.label}<br><span class="${cls}">${fmtPct(v)}</span></div>`;
+    return `<div>${m.label}<br><span class="${v >= 0 ? "up-txt" : "down-txt"}">${fmtPct(v)}</span></div>`;
   }).join("");
 }
 
 function renderRing() {
   const wrap = document.getElementById("ring-wrap");
-  const existing = wrap.querySelectorAll(".sector-node");
-  existing.forEach(e => e.remove());
+  wrap.querySelectorAll(".sector-node").forEach(e => e.remove());
 
-  const radiusPct = 38.5;
-  SECTORS.forEach(s => {
-    const rad = (s.angle * Math.PI) / 180;
+  const step = 360 / SECTORS.length;
+  const radiusPct = 40.5;
+  SECTORS.forEach((s, idx) => {
+    const deg = -90 + idx * step;
+    const rad = (deg * Math.PI) / 180;
     const x = 50 + radiusPct * Math.cos(rad);
     const y = 50 + radiusPct * Math.sin(rad);
-    const chg = getSectorChg(currentMode, s.key);
-    const cls = chg >= 0 ? "up-txt" : "down-txt";
+    const chg = getSectorChg(currentMode, idx, s.key);
 
     const btn = document.createElement("button");
     btn.className = `sector-node ${s.key === selectedSector ? "selected" : ""}`;
@@ -331,17 +294,19 @@ function renderRing() {
     btn.style.top = `${y}%`;
     btn.innerHTML = `
       <div class="s-name">${s.key}</div>
-      <div class="s-chg ${cls}">${fmtPct(chg)}</div>
+      <div class="s-chg ${chg >= 0 ? "up-txt" : "down-txt"}">${fmtPct(chg)}</div>
       <div class="s-lag">${s.lag.split("（")[0]}</div>
     `;
-    btn.onclick = () => { selectedSector = s.key; renderRing(); renderDetail(); };
+    btn.onclick = () => { selectedSector = s.key; renderAll(); };
     wrap.appendChild(btn);
   });
 }
 
 function renderDetail() {
-  const s = SECTORS.find(x => x.key === selectedSector) || SECTORS[0];
-  const chg = getSectorChg(currentMode, s.key);
+  const idx = Math.max(0, SECTORS.findIndex(x => x.key === selectedSector));
+  const s = SECTORS[idx];
+  const chg = getSectorChg(currentMode, idx, s.key);
+
   document.getElementById("detail-lag").textContent = s.lag;
   document.getElementById("detail-title").innerHTML = `${s.key} <span class="${chg >= 0 ? "up-txt" : "down-txt"}">${fmtPct(chg)}</span>`;
   document.getElementById("detail-triggers").innerHTML = `<strong>反応のクセ：</strong><br>${s.triggers}`;
@@ -350,20 +315,31 @@ function renderDetail() {
     const code = t.split(" ")[0];
     return `<a class="ticker-chip" target="_blank" rel="noopener" href="https://jp.tradingview.com/chart/?symbol=TSE:${code}">${t}</a>`;
   }).join("");
+
+  const ranked = SECTORS
+    .map((sec, i) => ({ key: sec.key, chg: getSectorChg(currentMode, i, sec.key) }))
+    .sort((a, b) => b.chg - a.chg);
+
+  document.getElementById("rank-list").innerHTML = ranked.map((r, i) => `
+    <div class="rank-item ${r.key === selectedSector ? "active" : ""}" onclick="selectSector('${r.key}')">
+      <span>${i + 1}. ${r.key}</span>
+      <span class="${r.chg >= 0 ? "up-txt" : "down-txt"}">${fmtPct(r.chg)}</span>
+    </div>
+  `).join("");
 }
 
-window.setMode = (key) => {
-  currentMode = key;
+function renderAll() {
   renderModes();
   renderRing();
   renderDetail();
-};
+}
+
+window.setMode = (key) => { currentMode = key; renderAll(); };
+window.selectSector = (key) => { selectedSector = key; renderAll(); };
 
 (async () => {
   await tryLoadLiveJson();
-  renderModes();
-  renderRing();
-  renderDetail();
+  renderAll();
 })();
 </script>
 </body>

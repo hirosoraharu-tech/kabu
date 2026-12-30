@@ -13,7 +13,6 @@
       --text: #e6edf7;
       --muted: #8fa2bd;
       --accent: #3b82f6;
-      --accent-soft: rgba(59, 130, 246, 0.16);
     }
     * { box-sizing: border-box; }
     body {
@@ -399,7 +398,7 @@ function parseGroups(stocksJson) {
 function parseChgJson(chgJson) {
   const chgMap = {};
   const priceMap = {};
-  let updatedAt = String(chgJson?.updated_at || chgJson?.updatedAt || chgJson?.date || "");
+  const updatedAt = String(chgJson?.updated_at || chgJson?.updatedAt || chgJson?.date || "");
 
   const record = (codeRaw, val) => {
     const code = normCode(codeRaw);
@@ -422,6 +421,20 @@ function parseChgJson(chgJson) {
     if (Number.isFinite(n)) chgMap[code] = n;
   };
 
+  // rates オブジェクトを最優先で読む
+  if (chgJson?.rates && typeof chgJson.rates === "object") {
+    for (const [k, v] of Object.entries(chgJson.rates)) {
+      record(k, v);
+    }
+  }
+  if (chgJson?.prices && typeof chgJson.prices === "object") {
+    for (const [k, v] of Object.entries(chgJson.prices)) {
+      const code = normCode(k);
+      const p = parseNumLoose(v);
+      if (isCodeLike(code) && Number.isFinite(p)) priceMap[code] = p;
+    }
+  }
+
   const scan = (node) => {
     if (!node) return;
     if (Array.isArray(node)) {
@@ -436,6 +449,7 @@ function parseChgJson(chgJson) {
     }
     if (typeof node === "object") {
       for (const [k, v] of Object.entries(node)) {
+        if (k === "rates" || k === "prices") continue;
         if (isCodeLike(k)) record(k, v);
         else if (v && typeof v === "object") scan(v);
       }
@@ -516,7 +530,7 @@ function renderAll() {
   const all = getActiveStocks().map(enrichStock);
   const totalCount = getAllUniqueStocks().length;
   const updText = state.updatedAt ? `更新: ${state.updatedAt} ` : "";
-  document.getElementById("meta-line").textContent = `${updText}(${totalCount}銘柄 / 株価取得:${Object.keys(state.priceMap).length}件)`;
+  document.getElementById("meta-line").textContent = `${updText}(${totalCount}銘柄 / 騰落:${Object.keys(state.chgMap).length}件 / 株価:${Object.keys(state.priceMap).length}件)`;
 
   const sectors = ["すべて", ...Array.from(new Set(all.map(s => s.sector || "その他")))];
   if (!sectors.includes(state.sector)) state.sector = "すべて";

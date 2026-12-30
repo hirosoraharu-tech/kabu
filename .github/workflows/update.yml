@@ -15,6 +15,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Setup Python
@@ -35,6 +36,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+          git fetch origin main
+          git checkout -B main origin/main
+
+          # Pythonで生成した最新ファイルが別パスにある場合のみコピー
+          [ -f /tmp/chg.json ] && cp /tmp/chg.json chg.json
+          [ -f /tmp/stocks.json ] && cp /tmp/stocks.json stocks.json
+
           git add chg.json stocks.json
           if git diff --cached --quiet; then
             echo "no changes"
@@ -42,5 +50,4 @@ jobs:
           fi
 
           git commit -m "chore: update chg.json and stocks.json"
-          git pull --rebase origin main
           git push origin main || (git pull --rebase origin main && git push origin main)

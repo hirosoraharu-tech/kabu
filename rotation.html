@@ -19,29 +19,29 @@
       background: radial-gradient(circle at top, #132033, var(--bg) 65%);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
-      padding: 14px;
+      padding: 12px;
     }
     .wrap { max-width: 1140px; margin: 0 auto; }
     header {
-      display: flex; flex-wrap: wrap; gap: 10px;
+      display: flex; flex-wrap: wrap; gap: 6px;
       align-items: center; justify-content: space-between;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
-    h1 { font-size: 1.15rem; margin: 0; letter-spacing: 0.03em; }
-    .sub { color: var(--muted); font-size: 0.8rem; }
+    h1 { font-size: 1.1rem; margin: 0; letter-spacing: 0.02em; }
+    .sub { color: var(--muted); font-size: 0.78rem; }
 
     .mode-bar {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px; margin-bottom: 14px;
+      gap: 8px; margin-bottom: 12px;
     }
     .mode-btn {
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px; color: var(--text);
+      border-radius: 10px; padding: 9px 10px; color: var(--text);
       text-align: left; cursor: pointer; transition: 0.15s;
     }
     .mode-btn.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-    .mode-btn .name { font-size: 0.78rem; color: var(--muted); }
-    .mode-btn .val { font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
+    .mode-btn .name { font-size: 0.76rem; color: var(--muted); }
+    .mode-btn .val { font-size: 1.02rem; font-weight: 700; margin-top: 2px; }
     .up-txt { color: #4ade80; }
     .down-txt { color: #f87171; }
 
@@ -56,59 +56,137 @@
 
     .radar-card {
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 16px; padding: 14px;
+      border-radius: 16px; padding: 12px;
+      overflow: hidden;
     }
     .ring-wrap {
-      position: relative; width: 100%; aspect-ratio: 1 / 1; max-width: 640px;
-      margin: 0 auto; border-radius: 50%;
-      background: repeating-conic-gradient(
-        from -15deg,
-        rgba(56, 189, 248, 0.08) 0deg 30deg,
-        rgba(148, 163, 184, 0.04) 30deg 60deg
-      );
-      border: 2px solid var(--border);
-      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 660px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .ring-inner {
-      position: relative; z-index: 2;
-      width: 34%; aspect-ratio: 1 / 1; border-radius: 50%;
-      background: #0d1420; border: 2px solid #3b5275;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; padding: 8px;
-    }
-    .ring-inner .kicker { font-size: 0.64rem; color: var(--accent); font-weight: 700; }
-    .ring-inner .title { font-size: 0.86rem; font-weight: 700; margin: 2px 0 5px; }
-    .mini-modes {
-      width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
-      font-size: 0.62rem;
-    }
-    .mini-modes div {
-      background: rgba(255,255,255,0.04); border-radius: 5px; padding: 2px 3px;
+    .ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
     }
 
-    .sector-node {
-      position: absolute; z-index: 3;
-      transform: translate(-50%, -50%);
-      width: 108px; padding: 6px 6px; border-radius: 9px;
-      background: rgba(13, 20, 32, 0.94); border: 1px solid var(--border);
-      color: var(--text); text-align: center; cursor: pointer;
-      transition: 0.15s;
+    /* 中央表示：選択中モードのみを大きく表示 */
+    .ring-inner {
+      position: relative;
+      z-index: 2;
+      width: 34%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: #0d1420;
+      border: 2px solid #3b5275;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px;
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.45);
     }
-    @media (max-width: 600px) {
-      .sector-node { width: 76px; padding: 4px 3px; border-radius: 7px; }
-      .s-name { font-size: 0.6rem; line-height: 1.15; }
-      .s-chg { font-size: 0.7rem; }
-      .s-lag { display: none; }
-      .ring-inner { width: 32%; }
-      .ring-inner .title { font-size: 0.72rem; }
-      .mini-modes { font-size: 0.54rem; }
+    .ring-inner .kicker {
+      font-size: 0.68rem;
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .ring-inner .title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin: 2px 0;
+      line-height: 1.15;
+    }
+    .ring-inner .big-val {
+      font-size: 1.35rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .ring-inner .note {
+      font-size: 0.64rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* 12セクターのノード */
+    .sector-node {
+      position: absolute;
+      z-index: 3;
+      transform: translate(-50%, -50%);
+      width: 112px;
+      padding: 6px 5px;
+      border-radius: 9px;
+      background: rgba(13, 20, 32, 0.96);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
     }
     .sector-node:hover, .sector-node.selected {
-      border-color: var(--accent); transform: translate(-50%, -50%) scale(1.06);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+      transform: translate(-50%, -50%) scale(1.05);
+      z-index: 4;
     }
-    .s-name { font-size: 0.7rem; font-weight: 700; line-height: 1.2; }
-    .s-chg { font-size: 0.82rem; font-weight: 700; margin-top: 1px; }
-    .s-lag { font-size: 0.58rem; color: var(--muted); margin-top: 1px; }
+    .s-name {
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .s-chg {
+      font-size: 0.84rem;
+      font-weight: 800;
+      margin-top: 2px;
+      line-height: 1.1;
+    }
+    .s-lag {
+      font-size: 0.58rem;
+      color: var(--muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 600px) {
+      .radar-card { padding: 8px; }
+      .ring-wrap { max-width: 100%; }
+      .sector-node {
+        width: 72px;
+        padding: 4px 3px;
+        border-radius: 7px;
+      }
+      .s-name {
+        font-size: 0.58rem;
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .s-chg { font-size: 0.72rem; }
+      .s-lag { display: none; }
+
+      .ring-inner { width: 35%; padding: 6px; }
+      .ring-inner .kicker { font-size: 0.62rem; }
+      .ring-inner .title { font-size: 1.02rem; }
+      .ring-inner .big-val { font-size: 1.18rem; }
+      .ring-inner .note { font-size: 0.58rem; }
+    }
 
     .side-card {
       background: var(--panel); border: 1px solid var(--border);
@@ -139,7 +217,7 @@
       cursor: pointer;
     }
     .rank-item.active { border-color: var(--accent); }
-    .legend { font-size: 0.75rem; color: var(--muted); margin-top: 10px; }
+    .legend { font-size: 0.74rem; color: var(--muted); margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -157,10 +235,16 @@
   <div class="grid-main">
     <div class="radar-card">
       <div class="ring-wrap" id="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="47.5" fill="rgba(56,189,248,0.04)" stroke="#263449" stroke-width="0.6" />
+          <circle cx="50" cy="50" r="32.5" fill="none" stroke="#263449" stroke-width="0.45" stroke-dasharray="1.5 1.5" />
+          <g id="ring-spokes" stroke="#263449" stroke-width="0.35"></g>
+        </svg>
         <div class="ring-inner">
-          <div class="kicker">12 SECTORS</div>
+          <div class="kicker">ACTIVE MODE</div>
           <div class="title" id="center-mode-label">マイ銘柄</div>
-          <div class="mini-modes" id="center-mini-modes"></div>
+          <div class="big-val" id="center-mode-val">+0.85%</div>
+          <div class="note">12セクター平均</div>
         </div>
       </div>
       <div class="legend">※ 12分割の気づき用マップです。タップすると右側に材料反応と次に見るセクターを表示します。</div>
@@ -185,18 +269,18 @@
 
 <script>
 const SECTORS = [
-  { key: "防衛・航空", lag: "即応（有事・地政学）", triggers: "防衛予算・有事報道で真っ先に反応。翌日は重工部品や部材へ波及しやすい。", next: "次に見る候補：宇宙・通信インフラ・重電", tickers: ["7011 三菱重", "7012 川重", "7013 IHI"] },
-  { key: "宇宙", lag: "即応〜材料（打上げ・契約）", triggers: "衛星・打上げ・政府契約ニュースで単独急騰しやすい。", next: "次に見る候補：防衛・航空・光通信/電波", tickers: ["186A アストロ", "290A Synspective", "9412 スカパー"] },
-  { key: "エネルギー・資源", lag: "即応（原油・中東）", triggers: "原油高や地政学リスクで先回り買い。商社・元売りも連動。", next: "次に見る候補：化学・素材・輸送コスト懸念", tickers: ["1605 INPEX", "5020 ENEOS", "8058 三菱商"] },
-  { key: "半導体装置・検査", lag: "即応（米SOX・設備投資）", triggers: "海外半導体株や受注報道に即反応。値動きが荒くなりやすい。", next: "次に見る候補：半導体材料・メモリ", tickers: ["8035 東エレク", "6857 アドバン", "6146 ディスコ"] },
-  { key: "半導体材料・メモリ", lag: "即応〜1日遅れ（需給・価格）", triggers: "ウエハ・基板・NAND市況の消化後に連動。装置より遅れることがある。", next: "次に見る候補：電子部品・データセンター電源", tickers: ["4063 信越化", "285A キオクシア", "4062 イビデン"] },
-  { key: "総合電機・FA", lag: "1日遅れ（受注・中国景気）", triggers: "工作機械・ロボット・重電は決算や中国指標を挟んで動きやすい。", next: "次に見る候補：自動車部品・素材", tickers: ["6501 日立", "6954 ファナック", "6506 安川電"] },
-  { key: "自動車・モビリティ", lag: "即応〜1日遅れ（為替）", triggers: "NYの円安進行を受けて寄り付き〜翌日へ反応。部品はワンテンポ遅れがち。", next: "次に見る候補：タイヤ・電装・商社", tickers: ["7203 トヨタ", "6902 デンソー", "7267 ホンダ"] },
-  { key: "金融・メガバンク", lag: "1日遅れ〜じわ高（金利）", triggers: "長期金利上昇や日銀観測の消化後に評価。保険・地銀も確認。", next: "次に見る候補：証券・リース・不動産の逆風確認", tickers: ["8306 三菱UFJ", "8316 三井住友", "8766 東京海上"] },
-  { key: "通信・IT", lag: "連想・防衛/DX（政策・AI）", triggers: "DX・セキュリティ・海底ケーブルなどテーマ別に資金が循環。", next: "次に見る候補：ゲーム・エンタメ・広告", tickers: ["9432 NTT", "4307 NRI", "6701 NEC"] },
-  { key: "ゲーム・エンタメ", lag: "個別材料（新作・IP・決算）", triggers: "指数より新作発表・課金・映画興行など個別材料の比重が高い。", next: "次に見る候補：小売・EC・消費関連", tickers: ["7974 任天堂", "9697 カプコン", "9766 コナミG"] },
-  { key: "バイオ・製薬", lag: "材料/逃避（治験・リスクオフ）", triggers: "大手製薬は防衛的、バイオ創薬は治験・導出でセクター平均から乖離。", next: "次に見る候補：医療機器・生活必需品", tickers: ["2160 ジーエヌアイ", "4588 オンコリス", "4568 第一三共"] },
-  { key: "生活必需品・小売", lag: "遅行・逃避（内需・値上げ）", triggers: "指数調整や景気減速懸念で資金が退避しやすい。", next: "次に見る候補：高配当・食品・ディスカウント", tickers: ["4452 花王", "2802 味の素", "8267 イオン"] }
+  { key: "防衛・航空", short: "防衛・航空", lag: "即応（有事・地政学）", triggers: "防衛予算・有事報道で真っ先に反応。翌日は重工部品や部材へ波及しやすい。", next: "次に見る候補：宇宙・通信インフラ・重電", tickers: ["7011 三菱重", "7012 川重", "7013 IHI"] },
+  { key: "宇宙", short: "宇宙", lag: "即応〜材料（打上げ・契約）", triggers: "衛星・打上げ・政府契約ニュースで単独急騰しやすい。", next: "次に見る候補：防衛・航空・光通信/電波", tickers: ["186A アストロ", "290A Synspective", "9412 スカパー"] },
+  { key: "エネルギー・資源", short: "資源・エネ", lag: "即応（原油・中東）", triggers: "原油高や地政学リスクで先回り買い。商社・元売りも連動。", next: "次に見る候補：化学・素材・輸送コスト懸念", tickers: ["1605 INPEX", "5020 ENEOS", "8058 三菱商"] },
+  { key: "半導体装置・検査", short: "装置・検査", lag: "即応（米SOX・設備投資）", triggers: "海外半導体株や受注報道に即反応。値動きが荒くなりやすい。", next: "次に見る候補：半導体材料・メモリ", tickers: ["8035 東エレク", "6857 アドバン", "6146 ディスコ"] },
+  { key: "半導体材料・メモリ", short: "材料・メモリ", lag: "即応〜1日遅れ（需給・価格）", triggers: "ウエハ・基板・NAND市況の消化後に連動。装置より遅れることがある。", next: "次に見る候補：電子部品・データセンター電源", tickers: ["4063 信越化", "285A キオクシア", "4062 イビデン"] },
+  { key: "総合電機・FA", short: "電機・FA", lag: "1日遅れ（受注・中国景気）", triggers: "工作機械・ロボット・重電は決算や中国指標を挟んで動きやすい。", next: "次に見る候補：自動車部品・素材", tickers: ["6501 日立", "6954 ファナック", "6506 安川電"] },
+  { key: "自動車・モビリティ", short: "自動車", lag: "即応〜1日遅れ（為替）", triggers: "NYの円安進行を受けて寄り付き〜翌日へ反応。部品はワンテンポ遅れがち。", next: "次に見る候補：タイヤ・電装・商社", tickers: ["7203 トヨタ", "6902 デンソー", "7267 ホンダ"] },
+  { key: "金融・メガバンク", short: "金融・銀行", lag: "1日遅れ〜じわ高（金利）", triggers: "長期金利上昇や日銀観測の消化後に評価。保険・地銀も確認。", next: "次に見る候補：証券・リース・不動産の逆風確認", tickers: ["8306 三菱UFJ", "8316 三井住友", "8766 東京海上"] },
+  { key: "通信・IT", short: "通信・IT", lag: "連想・防衛/DX（政策・AI）", triggers: "DX・セキュリティ・海底ケーブルなどテーマ別に資金が循環。", next: "次に見る候補：ゲーム・エンタメ・広告", tickers: ["9432 NTT", "4307 NRI", "6701 NEC"] },
+  { key: "ゲーム・エンタメ", short: "ゲーム・IP", lag: "個別材料（新作・IP・決算）", triggers: "指数より新作発表・課金・映画興行など個別材料の比重が高い。", next: "次に見る候補：小売・EC・消費関連", tickers: ["7974 任天堂", "9697 カプコン", "9766 コナミG"] },
+  { key: "バイオ・製薬", short: "バイオ・薬", lag: "材料/逃避（治験・リスクオフ）", triggers: "大手製薬は防衛的、バイオ創薬は治験・導出でセクター平均から乖離。", next: "次に見る候補：医療機器・生活必需品", tickers: ["2160 ジーエヌアイ", "4588 オンコリス", "4568 第一三共"] },
+  { key: "生活必需品・小売", short: "必需品・小売", lag: "遅行・逃避（内需・値上げ）", triggers: "指数調整や景気減速懸念で資金が退避しやすい。", next: "次に見る候補：高配当・食品・ディスカウント", tickers: ["4452 花王", "2802 味の素", "8267 イオン"] }
 ];
 
 const DEMO_MODE_AVG = { my: 0.85, reg1: 1.42, n225: -0.31, topix: -0.18 };
@@ -256,6 +340,21 @@ function getSectorChg(modeKey, idx, sectorKey) {
   return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : fallback;
 }
 
+function renderSpokes() {
+  const g = document.getElementById("ring-spokes");
+  const step = 360 / SECTORS.length;
+  const lines = [];
+  for (let i = 0; i < SECTORS.length; i++) {
+    const rad = ((-90 + i * step + step / 2) * Math.PI) / 180;
+    const x1 = 50 + 18 * Math.cos(rad);
+    const y1 = 50 + 18 * Math.sin(rad);
+    const x2 = 50 + 47.5 * Math.cos(rad);
+    const y2 = 50 + 47.5 * Math.sin(rad);
+    lines.push(`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" />`);
+  }
+  g.innerHTML = lines.join("");
+}
+
 function renderModes() {
   document.getElementById("mode-bar").innerHTML = MODES.map(m => {
     const v = getModeAvg(m.key);
@@ -268,32 +367,36 @@ function renderModes() {
   }).join("");
 
   const modeObj = MODES.find(m => m.key === currentMode);
+  const sectorAvgs = SECTORS.map((s, i) => getSectorChg(currentMode, i, s.key));
+  const avg12 = sectorAvgs.reduce((a, b) => a + b, 0) / sectorAvgs.length;
+
   document.getElementById("center-mode-label").textContent = modeObj.label;
-  document.getElementById("center-mini-modes").innerHTML = MODES.map(m => {
-    const v = getModeAvg(m.key);
-    return `<div>${m.label}<br><span class="${v >= 0 ? "up-txt" : "down-txt"}">${fmtPct(v)}</span></div>`;
-  }).join("");
+  const valEl = document.getElementById("center-mode-val");
+  valEl.textContent = fmtPct(avg12);
+  valEl.className = `big-val ${avg12 >= 0 ? "up-txt" : "down-txt"}`;
 }
 
 function renderRing() {
   const wrap = document.getElementById("ring-wrap");
   wrap.querySelectorAll(".sector-node").forEach(e => e.remove());
 
+  const isMobile = window.innerWidth <= 600;
   const step = 360 / SECTORS.length;
-  const radiusPct = 40.5;
+  const radiusPct = isMobile ? 41.5 : 40.5;
+
   SECTORS.forEach((s, idx) => {
-    const deg = -90 + idx * step;
-    const rad = (deg * Math.PI) / 180;
+    const rad = ((-90 + idx * step) * Math.PI) / 180;
     const x = 50 + radiusPct * Math.cos(rad);
     const y = 50 + radiusPct * Math.sin(rad);
     const chg = getSectorChg(currentMode, idx, s.key);
+    const label = isMobile ? s.short : s.key;
 
     const btn = document.createElement("button");
     btn.className = `sector-node ${s.key === selectedSector ? "selected" : ""}`;
     btn.style.left = `${x}%`;
     btn.style.top = `${y}%`;
     btn.innerHTML = `
-      <div class="s-name">${s.key}</div>
+      <div class="s-name">${label}</div>
       <div class="s-chg ${chg >= 0 ? "up-txt" : "down-txt"}">${fmtPct(chg)}</div>
       <div class="s-lag">${s.lag.split("（")[0]}</div>
     `;
@@ -336,8 +439,10 @@ function renderAll() {
 
 window.setMode = (key) => { currentMode = key; renderAll(); };
 window.selectSector = (key) => { selectedSector = key; renderAll(); };
+window.addEventListener("resize", renderRing);
 
 (async () => {
+  renderSpokes();
   await tryLoadLiveJson();
   renderAll();
 })();

@@ -1,13 +1,9 @@
-name: Update Heatmap Chg
+name: update
 
 on:
   schedule:
-    - cron: '40 6 * * 1-5'
+    - cron: "0 8 * * 1-5"
   workflow_dispatch:
-
-concurrency:
-  group: heatmap-update
-  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -16,25 +12,26 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
         with:
-          ref: main
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - run: pip install -q yfinance pandas requests lxml openpyxl
-      - run: python update_chg.py
-      - run: |
-          set -e
+          python-version: "3.11"
+
+      - name: Fetch latest data
+        run: |
+          python -c "print('ここに元の chg.json / stocks.json 生成コマンドを入れる')"
+
+      - name: Commit and push
+        run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          cp chg.json /tmp/chg.json
-          cp stocks.json /tmp/stocks.json
-
-          git fetch origin main
-          git checkout -B main origin/main
+          git pull --rebase origin main
 
           cp /tmp/chg.json chg.json
           cp /tmp/stocks.json stocks.json
@@ -46,5 +43,4 @@ jobs:
           fi
 
           git commit -m "chore: update chg.json and stocks.json"
-          git pull --rebase origin main
-          git push origin main
+          git push origin main || (git pull --rebase origin main && git push origin main)

@@ -35,15 +35,25 @@
     .radar-card, .side-card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 12px; }
     .ring-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; max-width: 660px; margin: 0 auto; display: flex; align-items: center; justify-content: center; }
     .ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+
+    /* 中央円：225 / TOPIX 選択時は TradingView リンク */
     .ring-inner {
       position: relative; z-index: 2; width: 34%; aspect-ratio: 1 / 1; border-radius: 50%;
       background: #0d1420; border: 2px solid #3b5275; display: flex; flex-direction: column;
       align-items: center; justify-content: center; text-align: center; padding: 8px;
+      color: var(--text); text-decoration: none; cursor: default; transition: 0.15s;
     }
+    .ring-inner.is-link {
+      cursor: pointer;
+      border-color: var(--accent);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.22);
+    }
+    .ring-inner.is-link:hover { background: #132033; transform: scale(1.03); }
     .ring-inner .kicker { font-size: 0.68rem; color: var(--accent); font-weight: 700; }
     .ring-inner .title { font-size: 1.15rem; font-weight: 800; margin: 2px 0; }
     .ring-inner .big-val { font-size: 1.35rem; font-weight: 800; }
     .ring-inner .note { font-size: 0.64rem; color: var(--muted); margin-top: 3px; }
+
     .sector-node {
       position: absolute; z-index: 3; transform: translate(-50%, -50%); width: 112px;
       padding: 6px 5px; border-radius: 9px; background: rgba(13, 20, 32, 0.96);
@@ -103,12 +113,12 @@
           <circle cx="50" cy="50" r="32.5" fill="none" stroke="#263449" stroke-width="0.45" stroke-dasharray="1.5 1.5" />
           <g id="ring-spokes" stroke="#263449" stroke-width="0.35"></g>
         </svg>
-        <div class="ring-inner">
+        <a class="ring-inner" id="center-mode-link" target="_blank" rel="noopener">
           <div class="kicker">ACTIVE MODE</div>
           <div class="title" id="center-mode-label">225</div>
           <div class="big-val" id="center-mode-val">+0.00%</div>
-          <div class="note">12セクター平均</div>
-        </div>
+          <div class="note" id="center-mode-note">12セクター平均</div>
+        </a>
       </div>
     </div>
     <div class="side-card">
@@ -160,6 +170,11 @@ const MODES = [
   { key: "n225", label: "225" }, { key: "topix", label: "TOPIX" }
 ];
 
+const TV_URLS = {
+  n225: "https://jp.tradingview.com/chart/?symbol=TSE:NI225",
+  topix: "https://jp.tradingview.com/chart/?symbol=TSE:TOPIX"
+};
+
 let currentMode = "n225", selectedSector = SECTORS[0].key, onlyReg1 = false, expandAll = true, liveData = null;
 
 const normCode = (c) => String(c ?? "").replace(/\.T$/i, "").trim();
@@ -199,7 +214,6 @@ function getWatchlist1Codes() {
 }
 
 function parseTupleArray(arr, modeKey, sectorAcc, out) {
-  // 例: [code, name, sector] のような行単位配列を1銘柄としてまとめる
   let i = 0;
   while (i < arr.length) {
     const cur = arr[i];
@@ -447,11 +461,25 @@ function renderModes() {
     const v = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : avg12;
     return `<button class="mode-btn ${m.key === currentMode ? "active" : ""}" onclick="setMode('${m.key}')"><div class="name">${m.label}</div><div class="val ${pctClass(v)}">${fmtPct(v)}</div></button>`;
   }).join("");
+
   const modeObj = MODES.find(m => m.key === currentMode);
   document.getElementById("center-mode-label").textContent = modeObj.label;
   const valEl = document.getElementById("center-mode-val");
   valEl.textContent = fmtPct(avg12);
   valEl.className = `big-val ${pctClass(avg12)}`;
+
+  const linkEl = document.getElementById("center-mode-link");
+  const noteEl = document.getElementById("center-mode-note");
+  const tvUrl = TV_URLS[currentMode];
+  if (tvUrl) {
+    linkEl.href = tvUrl;
+    linkEl.classList.add("is-link");
+    noteEl.textContent = "タップでTradingView";
+  } else {
+    linkEl.removeAttribute("href");
+    linkEl.classList.remove("is-link");
+    noteEl.textContent = "12セクター平均";
+  }
 }
 
 function renderRing() {

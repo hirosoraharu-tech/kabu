@@ -87,8 +87,9 @@ def to_sectors(items):
     return [{"name": s, "items": bucket[s]} for s in order]
 
 
-def fetch_rates_batch(codes, chunk_size=100):
+def fetch_rates_and_prices_batch(codes, chunk_size=100):
     rates = {}
+    prices = {}
     unique_codes = sorted(set(codes))
     for i in range(0, len(unique_codes), chunk_size):
         chunk = unique_codes[i:i + chunk_size]
@@ -107,16 +108,22 @@ def fetch_rates_batch(codes, chunk_size=100):
             for c, t in zip(chunk, tickers):
                 try:
                     sub = df[t]["Close"].dropna() if len(tickers) > 1 else df["Close"].dropna()
+                    if len(sub) >= 1:
+                        last_c = float(sub.iloc[-1])
+                        if last_c > 0:
+                            prices[c] = round(last_c, 2)
                     if len(sub) >= 2:
                         prev_c = float(sub.iloc[-2])
                         last_c = float(sub.iloc[-1])
                         if prev_c != 0:
-                            rates[c] = round((last_c - prev_c) / prev_c * 100, 2)
+                            pct = round((last_c - prev_c) / prev_c * 100, 2)
+                            if abs(pct) <= 100:
+                                rates[c] = pct
                 except Exception:
                     pass
         except Exception as e:
             print(f"batch error {i}: {e}")
-    return rates
+    return rates, prices
 
 
 def main():
@@ -127,7 +134,7 @@ def main():
     all_codes += [x[0] for x in nk225_items]
     all_codes += [x[0] for x in topix_items]
 
-    rates = fetch_rates_batch(all_codes)
+    rates, prices = fetch_rates_and_prices_batch(all_codes)
 
     stocks_payload = {
         "updated_at": datetime.now(JST).strftime("%Y-%m-%d %H:%M JST"),
@@ -143,13 +150,14 @@ def main():
     chg_payload = {
         "updated_at": datetime.now(JST).strftime("%Y-%m-%d %H:%M JST"),
         "rates": rates,
+        "prices": prices,
     }
     with open("chg.json", "w", encoding="utf-8") as f:
         json.dump(chg_payload, f, ensure_ascii=False)
 
     print(
         f"done: my={len(MY_ITEMS)}, nk225={len(nk225_items)}, "
-        f"topix={len(topix_items)}, rates={len(rates)}"
+        f"topix={len(topix_items)}, rates={len(rates)}, prices={len(prices)}"
     )
 
 

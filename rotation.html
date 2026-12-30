@@ -75,6 +75,47 @@
     .stock-toolbar-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     select, .mini-toggle { background: #182334; color: var(--text); border: 1px solid #314766; border-radius: 7px; padding: 4px 8px; font-size: 0.75rem; cursor: pointer; }
     .mini-toggle.active { border-color: var(--accent); color: var(--accent); }
+
+    /* ヒートマップ（タイル表示） */
+    .heatmap-box { margin-top: 12px; }
+    .heatmap-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+      gap: 6px;
+    }
+    @media (max-width: 600px) {
+      .heatmap-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+    }
+    .hm-tile {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      text-decoration: none;
+      background: #162234;
+      min-height: 76px;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .hm-tile:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .hm-top { display: flex; justify-content: space-between; gap: 4px; align-items: baseline; font-size: 0.7rem; }
+    .hm-code { color: #bae6fd; font-weight: 700; }
+    .hm-sec { color: rgba(230, 237, 247, 0.75); font-size: 0.62rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hm-name { font-size: 0.75rem; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .hm-bottom { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; margin-top: auto; }
+    .hm-price { font-size: 0.74rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #f8fafc; }
+    .hm-chg { font-size: 0.76rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    @media (max-width: 600px) {
+      .hm-tile { padding: 6px; min-height: 70px; }
+      .hm-name { font-size: 0.68rem; }
+      .hm-price { font-size: 0.66rem; }
+      .hm-chg { font-size: 0.7rem; }
+    }
+
     .stock-list { display: flex; flex-direction: column; gap: 5px; }
     .stock-list.compact { max-height: 360px; overflow-y: auto; padding-right: 2px; }
     .stock-row {
@@ -119,6 +160,14 @@
           <div class="big-val" id="center-mode-val">+0.00%</div>
           <div class="note" id="center-mode-note">12セクター平均</div>
         </a>
+      </div>
+
+      <div class="info-box heatmap-box">
+        <div class="heatmap-head">
+          <strong id="heatmap-title">ヒートマップ（株価・騰落率）</strong>
+          <div class="sub" id="heatmap-sub">選択セクター連動</div>
+        </div>
+        <div class="heatmap-grid" id="heatmap-grid"></div>
       </div>
     </div>
     <div class="side-card">
@@ -175,7 +224,6 @@ const TV_URLS = {
   topix: "https://jp.tradingview.com/chart/?symbol=TSE:TOPIX"
 };
 
-
 let currentMode = "n225", selectedSector = SECTORS[0].key, onlyReg1 = false, expandAll = true, liveData = null;
 
 const normCode = (c) => String(c ?? "").replace(/\.T$/i, "").trim();
@@ -183,6 +231,17 @@ const isCodeLike = (s) => /^[0-9]{4}$|^[0-9]{3}[A-Za-z]$|^[0-9A-Za-z]{4,5}$/.tes
 const fmtPct = (v) => Number.isFinite(v) ? `${v >= 0 ? "+" : ""}${Number(v).toFixed(2)}%` : "--";
 const fmtPrice = (v) => Number.isFinite(v) && v > 0 ? `${Number(v).toLocaleString("ja-JP", { maximumFractionDigits: 2 })}円` : "--";
 const pctClass = (v) => !Number.isFinite(v) ? "flat-txt" : (v >= 0 ? "up-txt" : "down-txt");
+
+function tileBg(chg) {
+  if (!Number.isFinite(chg)) return "rgba(30, 44, 66, 0.85)";
+  const intensity = Math.min(1, Math.abs(chg) / 4);
+  if (chg >= 0) {
+    const a = (0.18 + intensity * 0.42).toFixed(2);
+    return `rgba(22, 163, 74, ${a})`;
+  }
+  const a = (0.18 + intensity * 0.45).toFixed(2);
+  return `rgba(220, 38, 38, ${a})`;
+}
 
 function parseNumLoose(v) {
   if (typeof v === "number") return Number.isFinite(v) ? v : NaN;
@@ -502,6 +561,22 @@ function renderRing() {
   });
 }
 
+function renderHeatmap(rows, sectorKey) {
+  const grid = document.getElementById("heatmap-grid");
+  document.getElementById("heatmap-title").textContent = `ヒートマップ（${sectorKey}・${rows.length}件）`;
+  document.getElementById("heatmap-sub").textContent = "株価 / 騰落率";
+  if (!rows.length) {
+    grid.innerHTML = `<div class="sub">表示できる銘柄がありません。</div>`;
+    return;
+  }
+  grid.innerHTML = rows.map(r => (
+    `<a class="hm-tile" style="background:${tileBg(r.chg)}" target="_blank" rel="noopener" href="https://jp.tradingview.com/chart/?symbol=TSE:${encodeURIComponent(r.code)}">` +
+    `<div class="hm-top"><span class="hm-code">${r.code}</span><span class="hm-sec">${r.sector || ""}</span></div>` +
+    `<div class="hm-name">${r.name}</div>` +
+    `<div class="hm-bottom"><span class="hm-price">${fmtPrice(r.price)}</span><span class="hm-chg ${pctClass(r.chg)}">${fmtPct(r.chg)}</span></div></a>`
+  )).join("");
+}
+
 function renderDetail() {
   const idx = Math.max(0, SECTORS.findIndex(x => x.key === selectedSector));
   const s = SECTORS[idx];
@@ -524,6 +599,8 @@ function renderDetail() {
     if (sortMode === "chg_asc") return (Number.isFinite(a.chg) ? a.chg : 999) - (Number.isFinite(b.chg) ? b.chg : 999);
     return (Number.isFinite(b.chg) ? b.chg : -999) - (Number.isFinite(a.chg) ? a.chg : -999);
   });
+
+  renderHeatmap(rows, s.key);
 
   document.getElementById("stock-list-title").textContent = `セクター登録銘柄（${rows.length}件）`;
   const listEl = document.getElementById("detail-tickers");

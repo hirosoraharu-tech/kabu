@@ -36,10 +36,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git fetch origin main
-          git checkout -B main origin/main
-
-          # Pythonで生成した最新ファイルが別パスにある場合のみコピー
           [ -f /tmp/chg.json ] && cp /tmp/chg.json chg.json
           [ -f /tmp/stocks.json ] && cp /tmp/stocks.json stocks.json
 
@@ -50,4 +46,6 @@ jobs:
           fi
 
           git commit -m "chore: update chg.json and stocks.json"
-          git push origin main || (git pull --rebase origin main && git push origin main)
+          git fetch origin main
+          git rebase origin/main || git rebase --abort
+          git push --force-with-lease origin main

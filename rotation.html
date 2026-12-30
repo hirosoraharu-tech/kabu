@@ -36,7 +36,6 @@
     .ring-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; max-width: 660px; margin: 0 auto; display: flex; align-items: center; justify-content: center; }
     .ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 
-    /* 中央円：225 / TOPIX 選択時は TradingView リンク */
     .ring-inner {
       position: relative; z-index: 2; width: 34%; aspect-ratio: 1 / 1; border-radius: 50%;
       background: #0d1420; border: 2px solid #3b5275; display: flex; flex-direction: column;
@@ -76,7 +75,6 @@
     select, .mini-toggle { background: #182334; color: var(--text); border: 1px solid #314766; border-radius: 7px; padding: 4px 8px; font-size: 0.75rem; cursor: pointer; }
     .mini-toggle.active { border-color: var(--accent); color: var(--accent); }
 
-    /* ヒートマップ（タイル表示） */
     .heatmap-box { margin-top: 12px; }
     .heatmap-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
     .heatmap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 6px; }
@@ -371,9 +369,10 @@ function parseGroupsRoot(stocksJson) {
 
 async function tryLoadLiveJson() {
   try {
+    const qs = `?t=${Date.now()}`;
     const [chgRes, stocksRes] = await Promise.all([
-      fetch("./chg.json", { cache: "no-store" }),
-      fetch("./stocks.json", { cache: "no-store" })
+      fetch(`./chg.json${qs}`, { cache: "no-store" }),
+      fetch(`./stocks.json${qs}`, { cache: "no-store" })
     ]);
     if (!chgRes.ok || !stocksRes.ok) throw new Error("fetch failed");
     const chgJson = await chgRes.json();
@@ -406,6 +405,19 @@ async function tryLoadLiveJson() {
       }
     };
 
+    if (chgJson?.rates && typeof chgJson.rates === "object") {
+      for (const [k, v] of Object.entries(chgJson.rates)) {
+        recordEntry(k, v);
+      }
+    }
+    if (chgJson?.prices && typeof chgJson.prices === "object") {
+      for (const [k, v] of Object.entries(chgJson.prices)) {
+        const code = normCode(k);
+        const p = parseNumLoose(v);
+        if (isCodeLike(code) && Number.isFinite(p)) priceMap[code] = p;
+      }
+    }
+
     const scanChg = (node) => {
       if (!node) return;
       if (Array.isArray(node)) {
@@ -420,6 +432,7 @@ async function tryLoadLiveJson() {
       }
       if (typeof node === "object") {
         for (const [k, v] of Object.entries(node)) {
+          if (k === "rates" || k === "prices") continue;
           if (isCodeLike(k)) recordEntry(k, v);
           else if (v && typeof v === "object") scanChg(v);
         }

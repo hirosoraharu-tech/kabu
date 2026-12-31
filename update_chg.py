@@ -126,6 +126,71 @@ def fetch_rates_and_prices_batch(codes, chunk_size=100):
     return rates, prices
 
 
+def export_charts_json(codes, out_dir="charts"):
+    os.makedirs(out_dir, exist_ok=True)
+    unique_codes = sorted(set(codes))
+    chunk_size = 60
+    written = 0
+
+    for i in range(0, len(unique_codes), chunk_size):
+        chunk = unique_codes[i:i + chunk_size]
+        tickers = [f"{c}.T" for c in chunk]
+        try:
+            df = yf.download(
+                tickers,
+                period="2y",
+                interval="1d",
+                auto_adjust=False,
+                group_by="ticker",
+                threads=True,
+                progress=False,
+            )
+            if df is None or df.empty:
+                continue
+        except Exception as e:
+            print(f"chart batch error {i}: {e}")
+            continue
+
+        for c, t in zip(chunk, tickers):
+            try:
+                sub = df[t] if len(tickers) > 1 else df
+                sub = sub[["Open", "High", "Low", "Close"]].dropna()
+                if sub.empty:
+                    continue
+
+                def pack(frame, limit):
+                    rows = []
+                    for ts, r in frame.tail(limit).iterrows():
+                        dt = pd.Timestamp(ts).strftime("%Y-%m-%d")
+                        rows.append({
+                            "time": dt,
+                            "open": round(float(r["Open"]), 2),
+                            "high": round(float(r["High"]), 2),
+                            "low": round(float(r["Low"]), 2),
+                            "close": round(float(r["Close"]), 2),
+                        })
+                    return rows
+
+                w_df = sub.resample("W-FRI").agg({
+                    "Open": "first", "High": "max", "Low": "min", "Close": "last"
+                }).dropna()
+                m_df = sub.resample("ME").agg({
+                    "Open": "first", "High": "max", "Low": "min", "Close": "last"
+                }).dropna()
+
+                payload = {
+                    "1d": pack(sub, 120),
+                    "1w": pack(w_df, 104),
+                    "1M": pack(m_df, 60),
+                }
+                with open(os.path.join(out_dir, f"{c}.json"), "w", encoding="utf-8") as f:
+                    json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+                written += 1
+            except Exception:
+                pass
+    print(f"charts exported: {written}")
+
+
 def main():
     nk225_items = load_csv_if_exists("nikkei225.csv")
     topix_items = load_csv_if_exists("topix.csv")
@@ -139,7 +204,7 @@ def main():
     stocks_payload = {
         "updated_at": datetime.now(JST).strftime("%Y-%m-%d %H:%M JST"),
         "groups": {
-            "my": {"label": "マイ銘柄", "sectors": to_sectors(MY_ITEMS)},
+            "my": {"label": "監視銘柄", "sectors": to_sectors(MY_ITEMS)},
             "nikkei225": {"label": "日経平均225", "sectors": to_sectors(nk225_items)},
             "topix": {"label": "TOPIX", "sectors": to_sectors(topix_items)},
         },
@@ -154,6 +219,9 @@ def main():
     }
     with open("chg.json", "w", encoding="utf-8") as f:
         json.dump(chg_payload, f, ensure_ascii=False)
+
+    chart_target_codes = [x[0] for x in MY_ITEMS] + [x[0] for x in nk225_items]
+    export_charts_json(chart_target_codes)
 
     print(
         f"done: my={len(MY_ITEMS)}, nk225={len(nk225_items)}, "

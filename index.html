@@ -25,8 +25,31 @@
       padding: 14px;
     }
     .wrap { max-width: 1200px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
     h1 { font-size: 1.35rem; margin: 0 0 4px; }
-    .meta { color: var(--muted); font-size: 0.85rem; margin-bottom: 14px; }
+    .meta { color: var(--muted); font-size: 0.85rem; }
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: #162438;
+      border: 1px solid #38bdf8;
+      color: #bae6fd;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .nav-link:hover { background: #1e3350; }
 
     .mode-tabs {
       display: grid;
@@ -238,8 +261,13 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>日本株 セクター別ヒートマップ</h1>
-  <div class="meta" id="meta-line">読込中...</div>
+  <header>
+    <div>
+      <h1>日本株 セクター別ヒートマップ</h1>
+      <div class="meta" id="meta-line">読込中...</div>
+    </div>
+    <a class="nav-link" href="./rotation.html">レーダー (rotation.html)</a>
+  </header>
 
   <div class="mode-tabs" id="mode-tabs">
     <button class="tab-btn active" data-mode="watch" id="tab-watch" onclick="setMode('watch')">監視銘柄 (0)</button>
@@ -257,12 +285,15 @@
     <button class="btn" onclick="addSearchCodesToTarget('reg2')">登録2へ</button>
     <button class="btn" onclick="addSearchCodesToTarget('reg3')">登録3へ</button>
   </div>
-  <div class="hint">※ タイルの ⭐︎ で監視銘柄に登録／解除できます。「リセット」を押しても監視銘柄は消えません。</div>
+  <div class="hint">※ タイルの ⭐︎ で監視銘柄に登録／解除できます。登録1〜3をリセットしても監視銘柄は消えません。</div>
 
   <div class="toolbar">
     <button class="btn" onclick="loadData(true)">JSON反映</button>
     <button class="btn" onclick="loadData(true)">再読込</button>
-    <button class="btn" onclick="resetFilters()">リセット（監視保持）</button>
+    <button class="btn" onclick="resetFilters()">絞り込みリセット</button>
+    <button class="btn danger" id="clear-reg1-btn" onclick="clearRegSlot('reg1')">登録1をリセット</button>
+    <button class="btn danger" id="clear-reg-current-btn" onclick="clearCurrentRegSlot()" style="display:none;"></button>
+    <button class="btn danger" id="clean-missing-btn" onclick="removeMissingFromCurrentReg()" style="display:none;">データなし(--)を整理</button>
     <button class="btn danger" id="clear-watch-btn" onclick="clearWatchlist()">監視銘柄を全削除</button>
   </div>
 
@@ -277,6 +308,7 @@ const REG_KEYS = {
   reg2: ["watch_reg2_codes", "reg2_codes"],
   reg3: ["watch_reg3_codes", "reg3_codes"]
 };
+const REG_LABELS = { reg1: "登録1", reg2: "登録2", reg3: "登録3" };
 
 let state = {
   mode: "watch",
@@ -367,12 +399,41 @@ function saveRegCodes(slot, codes) {
 }
 
 function updateTabCounts() {
-  document.getElementById("tab-watch").textContent = `監視銘柄 (${getWatchCodes().length})`;
-  document.getElementById("tab-reg1").textContent = `登録1 (${getRegCodes("reg1").length})`;
-  document.getElementById("tab-reg2").textContent = `登録2 (${getRegCodes("reg2").length})`;
-  document.getElementById("tab-reg3").textContent = `登録3 (${getRegCodes("reg3").length})`;
-  const clearBtn = document.getElementById("clear-watch-btn");
-  if (clearBtn) clearBtn.disabled = getWatchCodes().length === 0;
+  const watchLen = getWatchCodes().length;
+  const reg1Len = getRegCodes("reg1").length;
+  const reg2Len = getRegCodes("reg2").length;
+  const reg3Len = getRegCodes("reg3").length;
+
+  document.getElementById("tab-watch").textContent = `監視銘柄 (${watchLen})`;
+  document.getElementById("tab-reg1").textContent = `登録1 (${reg1Len})`;
+  document.getElementById("tab-reg2").textContent = `登録2 (${reg2Len})`;
+  document.getElementById("tab-reg3").textContent = `登録3 (${reg3Len})`;
+
+  const clearWatchBtn = document.getElementById("clear-watch-btn");
+  if (clearWatchBtn) clearWatchBtn.disabled = watchLen === 0;
+
+  const clearReg1Btn = document.getElementById("clear-reg1-btn");
+  if (clearReg1Btn) clearReg1Btn.disabled = reg1Len === 0;
+
+  const clearCurrentBtn = document.getElementById("clear-reg-current-btn");
+  const cleanMissingBtn = document.getElementById("clean-missing-btn");
+  if (state.mode === "reg2" || state.mode === "reg3") {
+    const len = state.mode === "reg2" ? reg2Len : reg3Len;
+    clearCurrentBtn.style.display = "inline-block";
+    clearCurrentBtn.textContent = `${REG_LABELS[state.mode]}をリセット`;
+    clearCurrentBtn.disabled = len === 0;
+  } else {
+    clearCurrentBtn.style.display = "none";
+  }
+
+  if (state.mode === "reg1" || state.mode === "reg2" || state.mode === "reg3") {
+    const byCode = new Map(getAllUniqueStocks().map(s => [s.code, s]));
+    const missingCount = getRegCodes(state.mode).filter(c => !byCode.has(c)).length;
+    cleanMissingBtn.style.display = missingCount > 0 ? "inline-block" : "none";
+    cleanMissingBtn.textContent = `データなし(--)を整理 (${missingCount}件)`;
+  } else {
+    cleanMissingBtn.style.display = "none";
+  }
 }
 
 function toggleWatch(ev, code) {
@@ -390,8 +451,41 @@ function removeWatchCode(ev, code) {
   ev.preventDefault();
   ev.stopPropagation();
   const c = normCode(code);
-  const next = getWatchCodes().filter(x => x !== c);
-  saveWatchCodes(next);
+  saveWatchCodes(getWatchCodes().filter(x => x !== c));
+  renderAll();
+}
+
+function removeRegCode(ev, slot, code) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  const c = normCode(code);
+  saveRegCodes(slot, getRegCodes(slot).filter(x => x !== c));
+  renderAll();
+}
+
+function clearRegSlot(slot) {
+  const codes = getRegCodes(slot);
+  if (!codes.length) return;
+  if (!confirm(`${REG_LABELS[slot]}（${codes.length}件）をすべてリセットしますか？\n※ 監視銘柄（★）は消えません。`)) return;
+  saveRegCodes(slot, []);
+  renderAll();
+}
+
+function clearCurrentRegSlot() {
+  if (state.mode === "reg1" || state.mode === "reg2" || state.mode === "reg3") {
+    clearRegSlot(state.mode);
+  }
+}
+
+function removeMissingFromCurrentReg() {
+  if (!(state.mode === "reg1" || state.mode === "reg2" || state.mode === "reg3")) return;
+  const byCode = new Map(getAllUniqueStocks().map(s => [s.code, s]));
+  const current = getRegCodes(state.mode);
+  const valid = current.filter(c => byCode.has(c));
+  const diff = current.length - valid.length;
+  if (!diff) return;
+  if (!confirm(`${REG_LABELS[state.mode]} からデータなしの ${diff} 件を削除しますか？`)) return;
+  saveRegCodes(state.mode, valid);
   renderAll();
 }
 
@@ -608,12 +702,12 @@ function getActiveStocks() {
 
   if (state.mode === "watch") {
     return getWatchCodes().map(code => byCode.get(code) || {
-      code, name: code, sub: "", sector: "監視銘柄", price: NaN, chg: NaN
+      code, name: code, sub: "データなし", sector: "監視銘柄", price: NaN, chg: NaN
     });
   }
   if (state.mode === "reg1" || state.mode === "reg2" || state.mode === "reg3") {
     return getRegCodes(state.mode).map(code => byCode.get(code) || {
-      code, name: code, sub: "", sector: state.mode.toUpperCase(), price: NaN, chg: NaN
+      code, name: code, sub: "データなし", sector: state.mode.toUpperCase(), price: NaN, chg: NaN
     });
   }
   const base = state.groups[state.mode] || [];
@@ -645,9 +739,11 @@ function resetFilters() {
 }
 
 function renderAll() {
+  updateTabCounts();
   state.query = document.getElementById("search-input").value.trim().toUpperCase();
   const watchSet = new Set(getWatchCodes());
   const isWatchMode = state.mode === "watch";
+  const isRegMode = state.mode === "reg1" || state.mode === "reg2" || state.mode === "reg3";
 
   const all = getActiveStocks().map(enrichStock);
   const totalCount = getAllUniqueStocks().length;
@@ -695,6 +791,9 @@ function renderAll() {
       <div class="tile-grid">
         ${list.map(s => {
           const starred = watchSet.has(s.code);
+          const delBtn = isWatchMode
+            ? `<button type="button" class="del-btn" onclick="removeWatchCode(event, '${s.code}')">削除</button>`
+            : (isRegMode ? `<button type="button" class="del-btn" onclick="removeRegCode(event, '${state.mode}', '${s.code}')">削除</button>` : "");
           return (
             `<a class="tile" style="background:${tileBg(s.chg)}" target="_blank" rel="noopener" href="https://jp.tradingview.com/chart/?symbol=TSE:${encodeURIComponent(s.code)}">
               <div class="tile-top">
@@ -709,7 +808,7 @@ function renderAll() {
                 <span class="tile-sub">${s.sub || ""}</span>
                 <span class="tile-right-meta">
                   <span class="tile-price">${fmtPrice(s.price)}</span>
-                  ${isWatchMode ? `<button type="button" class="del-btn" onclick="removeWatchCode(event, '${s.code}')">削除</button>` : ""}
+                  ${delBtn}
                 </span>
               </div>
             </a>`

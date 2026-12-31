@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>日本株 セクター別ヒートマップ</title>
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
   <style>
     :root {
       --bg: #0b1018;
@@ -24,7 +25,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
       padding: 14px;
     }
-    .wrap { max-width: 1200px; margin: 0 auto; }
+    .wrap { max-width: 1240px; margin: 0 auto; }
     header {
       display: flex;
       flex-wrap: wrap;
@@ -84,6 +85,30 @@
       flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 8px;
+      align-items: center;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--accent);
+      color: #fff;
     }
     .search-input {
       flex: 1 1 260px;
@@ -114,10 +139,7 @@
       border-color: rgba(239, 68, 68, 0.6);
       color: #fca5a5;
     }
-    .btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .hint { color: var(--muted); font-size: 0.78rem; margin-bottom: 12px; }
 
     .sector-pills {
@@ -163,28 +185,24 @@
 
     .tile-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
       gap: 10px;
     }
     @media (max-width: 600px) {
       .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     }
     .tile {
-      position: relative;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 6px;
-      padding: 12px;
+      padding: 11px;
       border-radius: 12px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       color: var(--text);
-      text-decoration: none;
-      min-height: 112px;
+      min-height: 196px;
       background: var(--card);
-      transition: transform 0.12s, border-color 0.12s;
     }
-    .tile:hover { transform: translateY(-1px); border-color: #7dd3fc; }
     .tile-top {
       display: flex;
       justify-content: space-between;
@@ -192,11 +210,7 @@
       gap: 6px;
       font-variant-numeric: tabular-nums;
     }
-    .tile-code-wrap {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
+    .tile-code-wrap { display: flex; align-items: center; gap: 5px; }
     .tile-code { font-weight: 800; font-size: 0.92rem; }
     .star-btn {
       appearance: none;
@@ -218,7 +232,19 @@
     .up { color: #86efac; }
     .down { color: #fca5a5; }
     .flat { color: var(--muted); }
-    .tile-name { font-size: 0.95rem; font-weight: 700; line-height: 1.25; }
+    .tile-name { font-size: 0.92rem; font-weight: 700; line-height: 1.25; }
+    .mini-chart-box {
+      width: 100%;
+      height: 86px;
+      border-radius: 8px;
+      background: rgba(11, 16, 24, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .chart-placeholder { color: var(--muted); font-size: 0.72rem; }
     .tile-bottom {
       display: flex;
       justify-content: space-between;
@@ -226,24 +252,22 @@
       gap: 6px;
       margin-top: auto;
     }
-    .tile-sub {
-      color: rgba(230, 237, 247, 0.78);
-      font-size: 0.76rem;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .tile-right-meta {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
     .tile-price {
       font-size: 0.82rem;
       font-weight: 700;
       color: #f8fafc;
       font-variant-numeric: tabular-nums;
+    }
+    .tile-actions { display: flex; align-items: center; gap: 5px; }
+    .tv-link {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #bae6fd;
+      text-decoration: none;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: rgba(14, 116, 144, 0.25);
+      padding: 2px 6px;
+      border-radius: 6px;
     }
     .del-btn {
       appearance: none;
@@ -279,13 +303,18 @@
   </div>
 
   <div class="toolbar">
+    <div class="seg-group" role="group" aria-label="時間足一括切替">
+      <button type="button" class="seg-btn active" data-tf="1d" onclick="setTimeframe('1d')">日足</button>
+      <button type="button" class="seg-btn" data-tf="1w" onclick="setTimeframe('1w')">週足</button>
+      <button type="button" class="seg-btn" data-tf="1M" onclick="setTimeframe('1M')">月足</button>
+    </div>
     <input class="search-input" id="search-input" type="text" placeholder="検索 or 複数コード一括入力（例: 8035 6857 285A）" oninput="renderAll()" />
     <button class="btn primary" onclick="addSearchCodesToTarget('watch')">監視へ追加</button>
     <button class="btn" onclick="addSearchCodesToTarget('reg1')">登録1へ</button>
     <button class="btn" onclick="addSearchCodesToTarget('reg2')">登録2へ</button>
     <button class="btn" onclick="addSearchCodesToTarget('reg3')">登録3へ</button>
   </div>
-  <div class="hint">※ タイルの ⭐︎ で監視銘柄に登録／解除できます。登録1〜3をリセットしても監視銘柄は消えません。</div>
+  <div class="hint">※ 上部の「日足／週足／月足」で全タイルを一括切替できます。気になる銘柄は「TV分析」からTradingViewへ遷移します。監視銘柄（★）はリセットで消えません。</div>
 
   <div class="toolbar">
     <button class="btn" onclick="loadData(true)">JSON反映</button>
@@ -312,6 +341,7 @@ const REG_LABELS = { reg1: "登録1", reg2: "登録2", reg3: "登録3" };
 
 let state = {
   mode: "watch",
+  tf: "1d",
   sector: "すべて",
   query: "",
   updatedAt: "",
@@ -319,6 +349,9 @@ let state = {
   priceMap: {},
   groups: { my: [], n225: [], topix: [] }
 };
+
+const chartCache = new Map();
+const chartInstances = new WeakMap();
 
 const normCode = (c) => String(c ?? "").replace(/\.T$/i, "").trim().toUpperCase();
 const isCodeLike = (s) => /^[0-9]{4}$|^[0-9]{3}[A-Z]$|^[0-9A-Z]{4,5}$/.test(normCode(s));
@@ -361,8 +394,8 @@ function pctClass(v) {
 function tileBg(chg) {
   if (!Number.isFinite(chg)) return "rgba(30, 44, 66, 0.85)";
   const intensity = Math.min(1, Math.abs(chg) / 4);
-  if (chg >= 0) return `rgba(22, 163, 74, ${(0.22 + intensity * 0.42).toFixed(2)})`;
-  return `rgba(220, 38, 38, ${(0.22 + intensity * 0.45).toFixed(2)})`;
+  if (chg >= 0) return `rgba(22, 163, 74, ${(0.18 + intensity * 0.35).toFixed(2)})`;
+  return `rgba(220, 38, 38, ${(0.18 + intensity * 0.38).toFixed(2)})`;
 }
 
 function readCodeList(keys) {
@@ -375,24 +408,16 @@ function readCodeList(keys) {
   return [];
 }
 
-function getWatchCodes() {
-  return readCodeList([WATCH_KEY]);
-}
-
+function getWatchCodes() { return readCodeList([WATCH_KEY]); }
 function saveWatchCodes(codes) {
   const unique = Array.from(new Set(codes.map(normCode).filter(Boolean)));
   try { localStorage.setItem(WATCH_KEY, JSON.stringify(unique)); } catch {}
   updateTabCounts();
 }
-
-function getRegCodes(slot) {
-  return readCodeList(REG_KEYS[slot] || []);
-}
-
+function getRegCodes(slot) { return readCodeList(REG_KEYS[slot] || []); }
 function saveRegCodes(slot, codes) {
   const unique = Array.from(new Set(codes.map(normCode).filter(Boolean)));
-  const keys = REG_KEYS[slot] || [];
-  for (const k of keys) {
+  for (const k of (REG_KEYS[slot] || [])) {
     try { localStorage.setItem(k, JSON.stringify(unique)); } catch {}
   }
   updateTabCounts();
@@ -409,11 +434,8 @@ function updateTabCounts() {
   document.getElementById("tab-reg2").textContent = `登録2 (${reg2Len})`;
   document.getElementById("tab-reg3").textContent = `登録3 (${reg3Len})`;
 
-  const clearWatchBtn = document.getElementById("clear-watch-btn");
-  if (clearWatchBtn) clearWatchBtn.disabled = watchLen === 0;
-
-  const clearReg1Btn = document.getElementById("clear-reg1-btn");
-  if (clearReg1Btn) clearReg1Btn.disabled = reg1Len === 0;
+  document.getElementById("clear-watch-btn").disabled = watchLen === 0;
+  document.getElementById("clear-reg1-btn").disabled = reg1Len === 0;
 
   const clearCurrentBtn = document.getElementById("clear-reg-current-btn");
   const cleanMissingBtn = document.getElementById("clean-missing-btn");
@@ -437,32 +459,23 @@ function updateTabCounts() {
 }
 
 function toggleWatch(ev, code) {
-  ev.preventDefault();
-  ev.stopPropagation();
+  ev.preventDefault(); ev.stopPropagation();
   const c = normCode(code);
-  const current = new Set(getWatchCodes());
-  if (current.has(c)) current.delete(c);
-  else current.add(c);
-  saveWatchCodes(Array.from(current));
+  const set = new Set(getWatchCodes());
+  if (set.has(c)) set.delete(c); else set.add(c);
+  saveWatchCodes(Array.from(set));
   renderAll();
 }
-
 function removeWatchCode(ev, code) {
-  ev.preventDefault();
-  ev.stopPropagation();
-  const c = normCode(code);
-  saveWatchCodes(getWatchCodes().filter(x => x !== c));
+  ev.preventDefault(); ev.stopPropagation();
+  saveWatchCodes(getWatchCodes().filter(x => x !== normCode(code)));
   renderAll();
 }
-
 function removeRegCode(ev, slot, code) {
-  ev.preventDefault();
-  ev.stopPropagation();
-  const c = normCode(code);
-  saveRegCodes(slot, getRegCodes(slot).filter(x => x !== c));
+  ev.preventDefault(); ev.stopPropagation();
+  saveRegCodes(slot, getRegCodes(slot).filter(x => x !== normCode(code)));
   renderAll();
 }
-
 function clearRegSlot(slot) {
   const codes = getRegCodes(slot);
   if (!codes.length) return;
@@ -470,42 +483,30 @@ function clearRegSlot(slot) {
   saveRegCodes(slot, []);
   renderAll();
 }
-
 function clearCurrentRegSlot() {
-  if (state.mode === "reg1" || state.mode === "reg2" || state.mode === "reg3") {
-    clearRegSlot(state.mode);
-  }
+  if (state.mode === "reg1" || state.mode === "reg2" || state.mode === "reg3") clearRegSlot(state.mode);
 }
-
 function removeMissingFromCurrentReg() {
   if (!(state.mode === "reg1" || state.mode === "reg2" || state.mode === "reg3")) return;
   const byCode = new Map(getAllUniqueStocks().map(s => [s.code, s]));
   const current = getRegCodes(state.mode);
   const valid = current.filter(c => byCode.has(c));
   const diff = current.length - valid.length;
-  if (!diff) return;
-  if (!confirm(`${REG_LABELS[state.mode]} からデータなしの ${diff} 件を削除しますか？`)) return;
+  if (!diff || !confirm(`${REG_LABELS[state.mode]} からデータなしの ${diff} 件を削除しますか？`)) return;
   saveRegCodes(state.mode, valid);
   renderAll();
 }
-
 function clearWatchlist() {
   const codes = getWatchCodes();
-  if (!codes.length) return;
-  if (!confirm(`監視銘柄（${codes.length}件）をすべて削除しますか？`)) return;
+  if (!codes.length || !confirm(`監視銘柄（${codes.length}件）をすべて削除しますか？`)) return;
   saveWatchCodes([]);
   renderAll();
 }
-
 function addSearchCodesToTarget(target) {
-  const q = document.getElementById("search-input").value;
-  const tokens = q.split(/[\s,、/]+/).map(normCode).filter(isCodeLike);
+  const tokens = document.getElementById("search-input").value.split(/[\s,、/]+/).map(normCode).filter(isCodeLike);
   if (!tokens.length) return;
-  if (target === "watch") {
-    saveWatchCodes([...getWatchCodes(), ...tokens]);
-  } else {
-    saveRegCodes(target, [...getRegCodes(target), ...tokens]);
-  }
+  if (target === "watch") saveWatchCodes([...getWatchCodes(), ...tokens]);
+  else saveRegCodes(target, [...getRegCodes(target), ...tokens]);
   renderAll();
 }
 
@@ -513,26 +514,12 @@ function normalizeStockItem(item, defaultSector = "") {
   if (Array.isArray(item)) {
     const code = normCode(item[0]);
     if (!code) return null;
-    return {
-      code,
-      name: String(item[1] || code),
-      sub: String(item[2] || defaultSector || ""),
-      sector: String(item[2] || defaultSector || "その他"),
-      price: parseNumLoose(item[3]),
-      chg: parseNumLoose(item[4])
-    };
+    return { code, name: String(item[1] || code), sub: String(item[2] || defaultSector || ""), sector: String(item[2] || defaultSector || "その他"), price: parseNumLoose(item[3]), chg: parseNumLoose(item[4]) };
   }
   if (!item || typeof item !== "object") return null;
   const code = normCode(item.code ?? item.ticker ?? item.symbol ?? item.id);
   if (!code) return null;
-  return {
-    code,
-    name: String(item.name || item.title || code),
-    sub: String(item.sub || item.desc || item.tag || item.industry || ""),
-    sector: String(item.sector || item.group || defaultSector || "その他"),
-    price: pickNum(item, ["price", "close", "last", "c", "current", "p"]),
-    chg: pickNum(item, ["chg", "pct", "change", "changePercent", "dp", "ret"])
-  };
+  return { code, name: String(item.name || item.title || code), sub: String(item.sub || item.desc || item.tag || item.industry || ""), sector: String(item.sector || item.group || defaultSector || "その他"), price: pickNum(item, ["price", "close", "last", "c", "current", "p"]), chg: pickNum(item, ["chg", "pct", "change", "changePercent", "dp", "ret"]) };
 }
 
 function extractGroupItems(node, accSector = "") {
@@ -551,9 +538,7 @@ function extractGroupItems(node, accSector = "") {
       } else if (el && typeof el === "object" && (el.code || el.ticker || el.symbol)) {
         const one = normalizeStockItem(el, accSector);
         if (one) out.push(one);
-      } else {
-        out.push(...extractGroupItems(el, accSector));
-      }
+      } else out.push(...extractGroupItems(el, accSector));
     }
     return out;
   }
@@ -568,9 +553,7 @@ function extractGroupItems(node, accSector = "") {
       if (isCodeLike(k) && v && typeof v === "object") {
         const one = normalizeStockItem({ code: k, ...v }, accSector);
         if (one) out.push(one);
-      } else {
-        out.push(...extractGroupItems(v, k));
-      }
+      } else out.push(...extractGroupItems(v, k));
     }
   }
   return out;
@@ -580,7 +563,6 @@ function parseGroups(stocksJson) {
   const res = { my: [], n225: [], topix: [] };
   const groups = stocksJson?.groups ?? stocksJson;
   if (!groups || typeof groups !== "object") return res;
-
   const mapKey = (k) => {
     const s = String(k).toLowerCase();
     if (s.includes("my") || s.includes("マイ") || s.includes("watch")) return "my";
@@ -588,32 +570,22 @@ function parseGroups(stocksJson) {
     if (s.includes("topix")) return "topix";
     return null;
   };
-
   if (Array.isArray(groups)) {
-    for (const g of groups) {
-      const m = mapKey(g?.mode || g?.key || g?.id || g?.name || "");
-      if (m) res[m].push(...extractGroupItems(g));
-    }
+    for (const g of groups) { const m = mapKey(g?.mode || g?.key || g?.id || g?.name || ""); if (m) res[m].push(...extractGroupItems(g)); }
   } else {
-    for (const [k, v] of Object.entries(groups)) {
-      const m = mapKey(k);
-      if (m) res[m].push(...extractGroupItems(v));
-    }
+    for (const [k, v] of Object.entries(groups)) { const m = mapKey(k); if (m) res[m].push(...extractGroupItems(v)); }
   }
   return res;
 }
 
 function parseChgJson(chgJson) {
-  const chgMap = {};
-  const priceMap = {};
+  const chgMap = {}, priceMap = {};
   const updatedAt = String(chgJson?.updated_at || chgJson?.updatedAt || chgJson?.date || "");
-
   const record = (codeRaw, val) => {
     const code = normCode(codeRaw);
     if (!code || !isCodeLike(code)) return;
     if (Array.isArray(val)) {
-      const chg = parseNumLoose(val[0]);
-      const price = parseNumLoose(val[1]);
+      const chg = parseNumLoose(val[0]), price = parseNumLoose(val[1]);
       if (Number.isFinite(chg)) chgMap[code] = chg;
       if (Number.isFinite(price)) priceMap[code] = price;
       return;
@@ -628,40 +600,13 @@ function parseChgJson(chgJson) {
     const n = parseNumLoose(val);
     if (Number.isFinite(n)) chgMap[code] = n;
   };
-
-  if (chgJson?.rates && typeof chgJson.rates === "object") {
-    for (const [k, v] of Object.entries(chgJson.rates)) record(k, v);
-  }
+  if (chgJson?.rates && typeof chgJson.rates === "object") for (const [k, v] of Object.entries(chgJson.rates)) record(k, v);
   if (chgJson?.prices && typeof chgJson.prices === "object") {
     for (const [k, v] of Object.entries(chgJson.prices)) {
-      const code = normCode(k);
-      const p = parseNumLoose(v);
+      const code = normCode(k), p = parseNumLoose(v);
       if (isCodeLike(code) && Number.isFinite(p)) priceMap[code] = p;
     }
   }
-
-  const scan = (node) => {
-    if (!node) return;
-    if (Array.isArray(node)) {
-      for (const item of node) {
-        if (item && typeof item === "object") {
-          const c = item.code ?? item.ticker ?? item.symbol;
-          if (c != null) record(c, item);
-          else scan(item);
-        }
-      }
-      return;
-    }
-    if (typeof node === "object") {
-      for (const [k, v] of Object.entries(node)) {
-        if (k === "rates" || k === "prices") continue;
-        if (isCodeLike(k)) record(k, v);
-        else if (v && typeof v === "object") scan(v);
-      }
-    }
-  };
-
-  scan(chgJson);
   return { chgMap, priceMap, updatedAt };
 }
 
@@ -672,16 +617,12 @@ async function loadData(bust = false) {
       fetch(`./chg.json${qs}`, { cache: "no-store" }),
       fetch(`./stocks.json${qs}`, { cache: "no-store" })
     ]);
-    const chgJson = chgRes.ok ? await chgRes.json() : {};
-    const stocksJson = stocksRes.ok ? await stocksRes.json() : {};
-    const parsedChg = parseChgJson(chgJson);
-    state.chgMap = parsedChg.chgMap;
-    state.priceMap = parsedChg.priceMap;
-    state.updatedAt = parsedChg.updatedAt;
-    state.groups = parseGroups(stocksJson);
-  } catch (e) {
-    console.error(e);
-  }
+    const parsed = parseChgJson(chgRes.ok ? await chgRes.json() : {});
+    state.chgMap = parsed.chgMap;
+    state.priceMap = parsed.priceMap;
+    state.updatedAt = parsed.updatedAt;
+    state.groups = parseGroups(stocksRes.ok ? await stocksRes.json() : {});
+  } catch (e) { console.error(e); }
   updateTabCounts();
   renderAll();
 }
@@ -689,54 +630,96 @@ async function loadData(bust = false) {
 function getAllUniqueStocks() {
   const map = new Map();
   for (const list of [state.groups.topix, state.groups.n225, state.groups.my]) {
-    for (const item of list) {
-      if (!map.has(item.code)) map.set(item.code, { ...item });
-    }
+    for (const item of list) if (!map.has(item.code)) map.set(item.code, { ...item });
   }
   return Array.from(map.values());
 }
 
 function getActiveStocks() {
-  const allUnique = getAllUniqueStocks();
-  const byCode = new Map(allUnique.map(s => [s.code, s]));
-
-  if (state.mode === "watch") {
-    return getWatchCodes().map(code => byCode.get(code) || {
-      code, name: code, sub: "データなし", sector: "監視銘柄", price: NaN, chg: NaN
-    });
-  }
-  if (state.mode === "reg1" || state.mode === "reg2" || state.mode === "reg3") {
-    return getRegCodes(state.mode).map(code => byCode.get(code) || {
-      code, name: code, sub: "データなし", sector: state.mode.toUpperCase(), price: NaN, chg: NaN
-    });
-  }
+  const byCode = new Map(getAllUniqueStocks().map(s => [s.code, s]));
+  if (state.mode === "watch") return getWatchCodes().map(code => byCode.get(code) || { code, name: code, sub: "データなし", sector: "監視銘柄", price: NaN, chg: NaN });
+  if (state.mode === "reg1" || state.mode === "reg2" || state.mode === "reg3") return getRegCodes(state.mode).map(code => byCode.get(code) || { code, name: code, sub: "データなし", sector: state.mode.toUpperCase(), price: NaN, chg: NaN });
   const base = state.groups[state.mode] || [];
-  return base.length ? base : allUnique;
+  return base.length ? base : getAllUniqueStocks();
 }
 
 function enrichStock(s) {
-  const chg = Number.isFinite(state.chgMap[s.code]) ? state.chgMap[s.code] : s.chg;
-  const price = Number.isFinite(state.priceMap[s.code]) ? state.priceMap[s.code] : s.price;
   return {
     ...s,
-    chg: Number.isFinite(chg) ? chg : NaN,
-    price: Number.isFinite(price) ? price : NaN
+    chg: Number.isFinite(state.chgMap[s.code]) ? state.chgMap[s.code] : s.chg,
+    price: Number.isFinite(state.priceMap[s.code]) ? state.priceMap[s.code] : s.price
   };
 }
 
 function setMode(mode) {
-  state.mode = mode;
-  state.sector = "すべて";
+  state.mode = mode; state.sector = "すべて";
   document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
   renderAll();
 }
-
+function setTimeframe(tf) {
+  state.tf = tf;
+  document.querySelectorAll("[data-tf]").forEach(b => b.classList.toggle("active", b.dataset.tf === tf));
+  renderAll();
+}
 function resetFilters() {
-  state.query = "";
-  state.sector = "すべて";
+  state.query = ""; state.sector = "すべて";
   document.getElementById("search-input").value = "";
   renderAll();
 }
+
+async function fetchChartSeries(code) {
+  if (chartCache.has(code)) return chartCache.get(code);
+  try {
+    const res = await fetch(`./charts/${encodeURIComponent(code)}.json`, { cache: "no-store" });
+    if (!res.ok) { chartCache.set(code, null); return null; }
+    const json = await res.json();
+    chartCache.set(code, json);
+    return json;
+  } catch { chartCache.set(code, null); return null; }
+}
+
+const chartObserver = new IntersectionObserver((entries) => {
+  entries.forEach(async (entry) => {
+    if (!entry.isIntersecting) return;
+    const box = entry.target;
+    const code = box.dataset.code;
+    const tf = state.tf;
+    if (box.dataset.renderedTf === tf) return;
+
+    const data = await fetchChartSeries(code);
+    const seriesData = data?.[tf];
+    if (!Array.isArray(seriesData) || !seriesData.length) {
+      box.innerHTML = `<span class="chart-placeholder">チャート未生成（TV分析へ）</span>`;
+      box.dataset.renderedTf = tf;
+      return;
+    }
+
+    const old = chartInstances.get(box);
+    if (old) { old.remove(); chartInstances.delete(box); }
+    box.innerHTML = "";
+
+    const chart = LightweightCharts.createChart(box, {
+      width: box.clientWidth || 160,
+      height: 86,
+      layout: { background: { color: "transparent" }, textColor: "#94a3b8" },
+      grid: { vertLines: { visible: false }, horzLines: { color: "rgba(148,163,184,0.12)" } },
+      rightPriceScale: { visible: false },
+      timeScale: { visible: false },
+      crosshair: { mode: 0 },
+      handleScroll: false,
+      handleScale: false,
+    });
+    const candle = chart.addCandlestickSeries({
+      upColor: "#22c55e", downColor: "#ef4444",
+      borderUpColor: "#22c55e", borderDownColor: "#ef4444",
+      wickUpColor: "#22c55e", wickDownColor: "#ef4444",
+    });
+    candle.setData(seriesData);
+    chart.timeScale().fitContent();
+    chartInstances.set(box, chart);
+    box.dataset.renderedTf = tf;
+  });
+}, { rootMargin: "120px" });
 
 function renderAll() {
   updateTabCounts();
@@ -748,8 +731,9 @@ function renderAll() {
   const all = getActiveStocks().map(enrichStock);
   const totalCount = getAllUniqueStocks().length;
   const updText = state.updatedAt ? `更新: ${state.updatedAt} ` : "";
+  const tfLabel = state.tf === "1d" ? "日足" : (state.tf === "1w" ? "週足" : "月足");
   document.getElementById("meta-line").textContent =
-    `${updText}(${totalCount}銘柄 / 監視:${watchSet.size}件 / 騰落:${Object.keys(state.chgMap).length}件 / 株価:${Object.keys(state.priceMap).length}件)`;
+    `${updText}(${totalCount}銘柄 / 足:${tfLabel} / 監視:${watchSet.size}件 / 騰落:${Object.keys(state.chgMap).length}件 / 株価:${Object.keys(state.priceMap).length}件)`;
 
   const sectors = ["すべて", ...Array.from(new Set(all.map(s => s.sector || "その他")))];
   if (!sectors.includes(state.sector)) state.sector = "すべて";
@@ -775,10 +759,7 @@ function renderAll() {
 
   const container = document.getElementById("sections-container");
   if (!grouped.size) {
-    const emptyMsg = isWatchMode
-      ? "監視銘柄はまだ登録されていません。各銘柄の ⭐︎ をクリックして追加してください。"
-      : "該当する銘柄がありません。";
-    container.innerHTML = `<div class="sector-section"><div class="empty">${emptyMsg}</div></div>`;
+    container.innerHTML = `<div class="sector-section"><div class="empty">${isWatchMode ? "監視銘柄はまだ登録されていません。各銘柄の ⭐︎ をクリックして追加してください。" : "該当する銘柄がありません。"}</div></div>`;
     return;
   }
 
@@ -794,29 +775,34 @@ function renderAll() {
           const delBtn = isWatchMode
             ? `<button type="button" class="del-btn" onclick="removeWatchCode(event, '${s.code}')">削除</button>`
             : (isRegMode ? `<button type="button" class="del-btn" onclick="removeRegCode(event, '${state.mode}', '${s.code}')">削除</button>` : "");
+          const tvInterval = state.tf === "1w" ? "W" : (state.tf === "1M" ? "M" : "D");
           return (
-            `<a class="tile" style="background:${tileBg(s.chg)}" target="_blank" rel="noopener" href="https://jp.tradingview.com/chart/?symbol=TSE:${encodeURIComponent(s.code)}">
+            `<div class="tile" style="background:${tileBg(s.chg)}">
               <div class="tile-top">
                 <span class="tile-code-wrap">
                   <span class="tile-code">${s.code}</span>
-                  <button type="button" class="star-btn ${starred ? "active" : ""}" title="監視銘柄に登録/解除" onclick="toggleWatch(event, '${s.code}')">${starred ? "★" : "☆"}</button>
+                  <button type="button" class="star-btn ${starred ? "active" : ""}" onclick="toggleWatch(event, '${s.code}')">${starred ? "★" : "☆"}</button>
                 </span>
                 <span class="tile-chg ${pctClass(s.chg)}">${fmtPct(s.chg)}</span>
               </div>
               <div class="tile-name">${s.name}</div>
+              <div class="mini-chart-box" data-code="${s.code}"><span class="chart-placeholder">読込中...</span></div>
               <div class="tile-bottom">
-                <span class="tile-sub">${s.sub || ""}</span>
-                <span class="tile-right-meta">
-                  <span class="tile-price">${fmtPrice(s.price)}</span>
+                <span class="tile-price">${fmtPrice(s.price)}</span>
+                <span class="tile-actions">
+                  <a class="tv-link" target="_blank" rel="noopener" href="https://jp.tradingview.com/chart/?symbol=TSE:${encodeURIComponent(s.code)}&interval=${tvInterval}">TV分析</a>
                   ${delBtn}
                 </span>
               </div>
-            </a>`
+            </div>`
           );
         }).join("")}
       </div>
     </section>`
   )).join("");
+
+  chartObserver.disconnect();
+  document.querySelectorAll(".mini-chart-box").forEach(el => chartObserver.observe(el));
 }
 
 window.selectSector = (sec) => { state.sector = sec; renderAll(); };

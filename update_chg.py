@@ -58,13 +58,17 @@ MY_ITEMS = [
 ]
 
 
+def norm_code(c):
+    return str(c or "").replace(".T", "").replace(".t", "").strip().upper()
+
+
 def load_csv_if_exists(path):
     if not os.path.exists(path):
         return []
     df = pd.read_csv(path, dtype=str).fillna("")
     items = []
     for _, r in df.iterrows():
-        code = str(r.get("code", "")).strip()
+        code = norm_code(r.get("code", ""))
         if not code:
             continue
         items.append((
@@ -87,10 +91,32 @@ def to_sectors(items):
     return [{"name": s, "items": bucket[s]} for s in order]
 
 
+def _extract_ohlc(df, ticker, total_tickers):
+    if df is None or df.empty:
+        return None
+    if isinstance(df.columns, pd.MultiIndex):
+        lvl0 = set(df.columns.get_level_values(0))
+        lvl1 = set(df.columns.get_level_values(1))
+        if ticker in lvl0:
+            sub = df[ticker]
+        elif ticker in lvl1:
+            sub = df.xs(ticker, level=1, axis=1)
+        else:
+            return None
+    else:
+        sub = df if total_tickers == 1 else None
+    if sub is None or sub.empty:
+        return None
+    needed = [col for col in ["Open", "High", "Low", "Close"] if col in sub.columns]
+    if len(needed) < 4:
+        return None
+    return sub[["Open", "High", "Low", "Close"]].dropna()
+
+
 def fetch_rates_and_prices_batch(codes, chunk_size=100):
     rates = {}
     prices = {}
-    unique_codes = sorted(set(codes))
+    unique_codes = sorted({norm_code(c) for c in codes if norm_code(c)})
     for i in range(0, len(unique_codes), chunk_size):
         chunk = unique_codes[i:i + chunk_size]
         tickers = [f"{c}.T" for c in chunk]
@@ -107,7 +133,10 @@ def fetch_rates_and_prices_batch(codes, chunk_size=100):
                 continue
             for c, t in zip(chunk, tickers):
                 try:
-                    sub = df[t]["Close"].dropna() if len(tickers) > 1 else df["Close"].dropna()
+                    sub_ohlc = _extract_ohlc(df, t, len(tickers))
+                    if sub_ohlc is None or sub_ohlc.empty:
+                        continue
+                    sub = sub_ohlc["Close"].dropna()
                     if len(sub) >= 1:
                         last_c = float(sub.iloc[-1])
                         if last_c > 0:
@@ -128,9 +157,10 @@ def fetch_rates_and_prices_batch(codes, chunk_size=100):
 
 def export_charts_json(codes, out_dir="charts"):
     os.makedirs(out_dir, exist_ok=True)
-    unique_codes = sorted(set(codes))
-    chunk_size = 60
+    unique_codes = sorted({norm_code(c) for c in codes if norm_code(c)})
+    chunk_size = 30
     written = 0
+    failed = 0
 
     for i in range(0, len(unique_codes), chunk_size):
         chunk = unique_codes[i:i + chunk_size]
@@ -142,20 +172,19 @@ def export_charts_json(codes, out_dir="charts"):
                 interval="1d",
                 auto_adjust=False,
                 group_by="ticker",
-                threads=True,
+                threads=False,
                 progress=False,
             )
-            if df is None or df.empty:
-                continue
         except Exception as e:
             print(f"chart batch error {i}: {e}")
+            failed += len(chunk)
             continue
 
         for c, t in zip(chunk, tickers):
             try:
-                sub = df[t] if len(tickers) > 1 else df
-                sub = sub[["Open", "High", "Low", "Close"]].dropna()
-                if sub.empty:
+                sub = _extract_ohlc(df, t, len(tickers))
+                if sub is None or sub.empty:
+                    failed += 1
                     continue
 
                 def pack(frame, limit):
@@ -183,12 +212,18 @@ def export_charts_json(codes, out_dir="charts"):
                     "1w": pack(w_df, 104),
                     "1M": pack(m_df, 60),
                 }
+                if not payload["1d"]:
+                    failed += 1
+                    continue
+
                 with open(os.path.join(out_dir, f"{c}.json"), "w", encoding="utf-8") as f:
                     json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
                 written += 1
-            except Exception:
-                pass
-    print(f"charts exported: {written}")
+            except Exception as e:
+                failed += 1
+                print(f"chart item error {c}: {e}")
+
+    print(f"charts exported: {written}, failed: {failed}")
 
 
 def main():

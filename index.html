@@ -13,6 +13,8 @@
       --text: #e6edf7;
       --muted: #8fa2bd;
       --accent: #3b82f6;
+      --star: #facc15;
+      --danger: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
@@ -28,11 +30,14 @@
 
     .mode-tabs {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
       margin-bottom: 12px;
     }
-    @media (max-width: 720px) {
+    @media (max-width: 900px) {
+      .mode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
       .mode-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     .tab-btn {
@@ -40,8 +45,8 @@
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 0.95rem;
+      padding: 11px 10px;
+      font-size: 0.9rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -71,8 +76,8 @@
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.88rem;
+      padding: 10px 13px;
+      font-size: 0.86rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -80,6 +85,15 @@
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
+    }
+    .btn.danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fca5a5;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
     .hint { color: var(--muted); font-size: 0.78rem; margin-bottom: 12px; }
 
@@ -133,6 +147,7 @@
       .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     }
     .tile {
+      position: relative;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -142,7 +157,7 @@
       border: 1px solid rgba(255, 255, 255, 0.14);
       color: var(--text);
       text-decoration: none;
-      min-height: 104px;
+      min-height: 112px;
       background: var(--card);
       transition: transform 0.12s, border-color 0.12s;
     }
@@ -150,11 +165,32 @@
     .tile-top {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       gap: 6px;
       font-variant-numeric: tabular-nums;
     }
+    .tile-code-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
     .tile-code { font-weight: 800; font-size: 0.92rem; }
+    .star-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(11, 16, 24, 0.65);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 0.82rem;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    .star-btn.active {
+      color: var(--star);
+      border-color: rgba(250, 204, 21, 0.7);
+      background: rgba(250, 204, 21, 0.16);
+    }
     .tile-chg { font-weight: 800; font-size: 0.92rem; }
     .up { color: #86efac; }
     .down { color: #fca5a5; }
@@ -163,7 +199,7 @@
     .tile-bottom {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       gap: 6px;
       margin-top: auto;
     }
@@ -174,12 +210,28 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .tile-right-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
     .tile-price {
       font-size: 0.82rem;
       font-weight: 700;
       color: #f8fafc;
       font-variant-numeric: tabular-nums;
-      flex-shrink: 0;
+    }
+    .del-btn {
+      appearance: none;
+      border: 1px solid rgba(248, 113, 113, 0.65);
+      background: rgba(127, 29, 29, 0.55);
+      color: #fecaca;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
     }
     .empty { color: var(--muted); font-size: 0.9rem; padding: 12px 0; }
   </style>
@@ -190,22 +242,28 @@
   <div class="meta" id="meta-line">読込中...</div>
 
   <div class="mode-tabs" id="mode-tabs">
-    <button class="tab-btn active" data-mode="my" onclick="setMode('my')">マイ銘柄</button>
+    <button class="tab-btn active" data-mode="watch" id="tab-watch" onclick="setMode('watch')">監視銘柄 (0)</button>
     <button class="tab-btn" data-mode="reg1" id="tab-reg1" onclick="setMode('reg1')">登録1 (0)</button>
+    <button class="tab-btn" data-mode="reg2" id="tab-reg2" onclick="setMode('reg2')">登録2 (0)</button>
+    <button class="tab-btn" data-mode="reg3" id="tab-reg3" onclick="setMode('reg3')">登録3 (0)</button>
     <button class="tab-btn" data-mode="n225" onclick="setMode('n225')">日経平均225</button>
     <button class="tab-btn" data-mode="topix" onclick="setMode('topix')">TOPIX</button>
   </div>
 
   <div class="toolbar">
     <input class="search-input" id="search-input" type="text" placeholder="検索 or 複数コード一括入力（例: 8035 6857 285A）" oninput="renderAll()" />
-    <button class="btn primary" onclick="addSearchCodesToReg1()">登録1へ追加</button>
+    <button class="btn primary" onclick="addSearchCodesToTarget('watch')">監視へ追加</button>
+    <button class="btn" onclick="addSearchCodesToTarget('reg1')">登録1へ</button>
+    <button class="btn" onclick="addSearchCodesToTarget('reg2')">登録2へ</button>
+    <button class="btn" onclick="addSearchCodesToTarget('reg3')">登録3へ</button>
   </div>
-  <div class="hint">※「登録1へ追加」で入力欄の4桁コードをまとめて登録します。</div>
+  <div class="hint">※ タイルの ⭐︎ で監視銘柄に登録／解除できます。「リセット」を押しても監視銘柄は消えません。</div>
 
   <div class="toolbar">
     <button class="btn" onclick="loadData(true)">JSON反映</button>
     <button class="btn" onclick="loadData(true)">再読込</button>
-    <button class="btn" onclick="resetFilters()">リセット</button>
+    <button class="btn" onclick="resetFilters()">リセット（監視保持）</button>
+    <button class="btn danger" id="clear-watch-btn" onclick="clearWatchlist()">監視銘柄を全削除</button>
   </div>
 
   <div class="sector-pills" id="sector-pills"></div>
@@ -213,9 +271,15 @@
 </div>
 
 <script>
-const STORAGE_KEYS = ["watch1_codes", "watchlist1", "reg1_codes"];
+const WATCH_KEY = "watch_watchlist_codes";
+const REG_KEYS = {
+  reg1: ["watch_reg1_codes", "watch1_codes", "watchlist1", "reg1_codes"],
+  reg2: ["watch_reg2_codes", "reg2_codes"],
+  reg3: ["watch_reg3_codes", "reg3_codes"]
+};
+
 let state = {
-  mode: "my",
+  mode: "watch",
   sector: "すべて",
   query: "",
   updatedAt: "",
@@ -269,8 +333,8 @@ function tileBg(chg) {
   return `rgba(220, 38, 38, ${(0.22 + intensity * 0.45).toFixed(2)})`;
 }
 
-function getReg1Codes() {
-  for (const k of STORAGE_KEYS) {
+function readCodeList(keys) {
+  for (const k of keys) {
     try {
       const raw = JSON.parse(localStorage.getItem(k) || "[]");
       if (Array.isArray(raw)) return Array.from(new Set(raw.map(normCode).filter(Boolean)));
@@ -279,25 +343,75 @@ function getReg1Codes() {
   return [];
 }
 
-function saveReg1Codes(codes) {
+function getWatchCodes() {
+  return readCodeList([WATCH_KEY]);
+}
+
+function saveWatchCodes(codes) {
   const unique = Array.from(new Set(codes.map(normCode).filter(Boolean)));
-  for (const k of STORAGE_KEYS) {
+  try { localStorage.setItem(WATCH_KEY, JSON.stringify(unique)); } catch {}
+  updateTabCounts();
+}
+
+function getRegCodes(slot) {
+  return readCodeList(REG_KEYS[slot] || []);
+}
+
+function saveRegCodes(slot, codes) {
+  const unique = Array.from(new Set(codes.map(normCode).filter(Boolean)));
+  const keys = REG_KEYS[slot] || [];
+  for (const k of keys) {
     try { localStorage.setItem(k, JSON.stringify(unique)); } catch {}
   }
-  updateReg1Tab();
+  updateTabCounts();
 }
 
-function updateReg1Tab() {
-  const n = getReg1Codes().length;
-  document.getElementById("tab-reg1").textContent = `登録1 (${n})`;
+function updateTabCounts() {
+  document.getElementById("tab-watch").textContent = `監視銘柄 (${getWatchCodes().length})`;
+  document.getElementById("tab-reg1").textContent = `登録1 (${getRegCodes("reg1").length})`;
+  document.getElementById("tab-reg2").textContent = `登録2 (${getRegCodes("reg2").length})`;
+  document.getElementById("tab-reg3").textContent = `登録3 (${getRegCodes("reg3").length})`;
+  const clearBtn = document.getElementById("clear-watch-btn");
+  if (clearBtn) clearBtn.disabled = getWatchCodes().length === 0;
 }
 
-function addSearchCodesToReg1() {
+function toggleWatch(ev, code) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  const c = normCode(code);
+  const current = new Set(getWatchCodes());
+  if (current.has(c)) current.delete(c);
+  else current.add(c);
+  saveWatchCodes(Array.from(current));
+  renderAll();
+}
+
+function removeWatchCode(ev, code) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  const c = normCode(code);
+  const next = getWatchCodes().filter(x => x !== c);
+  saveWatchCodes(next);
+  renderAll();
+}
+
+function clearWatchlist() {
+  const codes = getWatchCodes();
+  if (!codes.length) return;
+  if (!confirm(`監視銘柄（${codes.length}件）をすべて削除しますか？`)) return;
+  saveWatchCodes([]);
+  renderAll();
+}
+
+function addSearchCodesToTarget(target) {
   const q = document.getElementById("search-input").value;
   const tokens = q.split(/[\s,、/]+/).map(normCode).filter(isCodeLike);
   if (!tokens.length) return;
-  const next = [...getReg1Codes(), ...tokens];
-  saveReg1Codes(next);
+  if (target === "watch") {
+    saveWatchCodes([...getWatchCodes(), ...tokens]);
+  } else {
+    saveRegCodes(target, [...getRegCodes(target), ...tokens]);
+  }
   renderAll();
 }
 
@@ -375,7 +489,7 @@ function parseGroups(stocksJson) {
 
   const mapKey = (k) => {
     const s = String(k).toLowerCase();
-    if (s.includes("my") || s.includes("マイ")) return "my";
+    if (s.includes("my") || s.includes("マイ") || s.includes("watch")) return "my";
     if (s.includes("225") || s.includes("nikkei")) return "n225";
     if (s.includes("topix")) return "topix";
     return null;
@@ -421,11 +535,8 @@ function parseChgJson(chgJson) {
     if (Number.isFinite(n)) chgMap[code] = n;
   };
 
-  // rates オブジェクトを最優先で読む
   if (chgJson?.rates && typeof chgJson.rates === "object") {
-    for (const [k, v] of Object.entries(chgJson.rates)) {
-      record(k, v);
-    }
+    for (const [k, v] of Object.entries(chgJson.rates)) record(k, v);
   }
   if (chgJson?.prices && typeof chgJson.prices === "object") {
     for (const [k, v] of Object.entries(chgJson.prices)) {
@@ -477,7 +588,7 @@ async function loadData(bust = false) {
   } catch (e) {
     console.error(e);
   }
-  updateReg1Tab();
+  updateTabCounts();
   renderAll();
 }
 
@@ -492,13 +603,21 @@ function getAllUniqueStocks() {
 }
 
 function getActiveStocks() {
-  if (state.mode === "reg1") {
-    const codes = new Set(getReg1Codes());
-    return getAllUniqueStocks().filter(s => codes.has(s.code));
+  const allUnique = getAllUniqueStocks();
+  const byCode = new Map(allUnique.map(s => [s.code, s]));
+
+  if (state.mode === "watch") {
+    return getWatchCodes().map(code => byCode.get(code) || {
+      code, name: code, sub: "", sector: "監視銘柄", price: NaN, chg: NaN
+    });
+  }
+  if (state.mode === "reg1" || state.mode === "reg2" || state.mode === "reg3") {
+    return getRegCodes(state.mode).map(code => byCode.get(code) || {
+      code, name: code, sub: "", sector: state.mode.toUpperCase(), price: NaN, chg: NaN
+    });
   }
   const base = state.groups[state.mode] || [];
-  if (base.length) return base;
-  return getAllUniqueStocks();
+  return base.length ? base : allUnique;
 }
 
 function enrichStock(s) {
@@ -527,10 +646,14 @@ function resetFilters() {
 
 function renderAll() {
   state.query = document.getElementById("search-input").value.trim().toUpperCase();
+  const watchSet = new Set(getWatchCodes());
+  const isWatchMode = state.mode === "watch";
+
   const all = getActiveStocks().map(enrichStock);
   const totalCount = getAllUniqueStocks().length;
   const updText = state.updatedAt ? `更新: ${state.updatedAt} ` : "";
-  document.getElementById("meta-line").textContent = `${updText}(${totalCount}銘柄 / 騰落:${Object.keys(state.chgMap).length}件 / 株価:${Object.keys(state.priceMap).length}件)`;
+  document.getElementById("meta-line").textContent =
+    `${updText}(${totalCount}銘柄 / 監視:${watchSet.size}件 / 騰落:${Object.keys(state.chgMap).length}件 / 株価:${Object.keys(state.priceMap).length}件)`;
 
   const sectors = ["すべて", ...Array.from(new Set(all.map(s => s.sector || "その他")))];
   if (!sectors.includes(state.sector)) state.sector = "すべて";
@@ -556,7 +679,10 @@ function renderAll() {
 
   const container = document.getElementById("sections-container");
   if (!grouped.size) {
-    container.innerHTML = `<div class="sector-section"><div class="empty">該当する銘柄がありません。</div></div>`;
+    const emptyMsg = isWatchMode
+      ? "監視銘柄はまだ登録されていません。各銘柄の ⭐︎ をクリックして追加してください。"
+      : "該当する銘柄がありません。";
+    container.innerHTML = `<div class="sector-section"><div class="empty">${emptyMsg}</div></div>`;
     return;
   }
 
@@ -567,26 +693,35 @@ function renderAll() {
         <div class="sector-count">${list.length} 銘柄</div>
       </div>
       <div class="tile-grid">
-        ${list.map(s => (
-          `<a class="tile" style="background:${tileBg(s.chg)}" target="_blank" rel="noopener" href="https://jp.tradingview.com/chart/?symbol=TSE:${encodeURIComponent(s.code)}">
-            <div class="tile-top">
-              <span class="tile-code">${s.code}</span>
-              <span class="tile-chg ${pctClass(s.chg)}">${fmtPct(s.chg)}</span>
-            </div>
-            <div class="tile-name">${s.name}</div>
-            <div class="tile-bottom">
-              <span class="tile-sub">${s.sub || ""}</span>
-              <span class="tile-price">${fmtPrice(s.price)}</span>
-            </div>
-          </a>`
-        )).join("")}
+        ${list.map(s => {
+          const starred = watchSet.has(s.code);
+          return (
+            `<a class="tile" style="background:${tileBg(s.chg)}" target="_blank" rel="noopener" href="https://jp.tradingview.com/chart/?symbol=TSE:${encodeURIComponent(s.code)}">
+              <div class="tile-top">
+                <span class="tile-code-wrap">
+                  <span class="tile-code">${s.code}</span>
+                  <button type="button" class="star-btn ${starred ? "active" : ""}" title="監視銘柄に登録/解除" onclick="toggleWatch(event, '${s.code}')">${starred ? "★" : "☆"}</button>
+                </span>
+                <span class="tile-chg ${pctClass(s.chg)}">${fmtPct(s.chg)}</span>
+              </div>
+              <div class="tile-name">${s.name}</div>
+              <div class="tile-bottom">
+                <span class="tile-sub">${s.sub || ""}</span>
+                <span class="tile-right-meta">
+                  <span class="tile-price">${fmtPrice(s.price)}</span>
+                  ${isWatchMode ? `<button type="button" class="del-btn" onclick="removeWatchCode(event, '${s.code}')">削除</button>` : ""}
+                </span>
+              </div>
+            </a>`
+          );
+        }).join("")}
       </div>
     </section>`
   )).join("");
 }
 
 window.selectSector = (sec) => { state.sector = sec; renderAll(); };
-updateReg1Tab();
+updateTabCounts();
 loadData(false);
 </script>
 </body>

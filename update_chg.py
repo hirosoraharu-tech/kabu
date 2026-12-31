@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from datetime import datetime, timezone, timedelta
 import pandas as pd
 import yfinance as yf
@@ -8,54 +9,44 @@ JST = timezone(timedelta(hours=9))
 
 # マイ銘柄（34銘柄・材料単位で細分化）
 MY_ITEMS = [
-    # 半導体装置・検査
     ("8035", "東京エレクトロン", "半導体装置・検査", "製造装置"),
     ("6857", "アドバンテスト", "半導体装置・検査", "テスター"),
     ("6146", "ディスコ", "半導体装置・検査", "切断装置"),
     ("6920", "レーザーテック", "半導体装置・検査", "検査装置"),
-    # メモリ
     ("285A", "キオクシア", "メモリ", "NAND"),
-    # 総合電機・AV
     ("6501", "日立製作所", "総合電機・AV", "重電/IT"),
     ("6758", "ソニーG", "総合電機・AV", "センサー/AV"),
-    # 宇宙
     ("186A", "アストロスケール", "宇宙", "デブリ除去"),
     ("9348", "ispace", "宇宙", "月面探査"),
     ("5595", "QPS研究所", "宇宙", "SAR衛星"),
     ("290A", "Synspective", "宇宙", "SAR衛星"),
-    # 防衛・航空
     ("7011", "三菱重工業", "防衛・航空", "ロケット/防衛"),
     ("7013", "IHI", "防衛・航空", "航空エンジン"),
-    # 空運
     ("9201", "日本航空", "空運", "航空"),
     ("9202", "ANAHD", "空運", "航空"),
-    # 自動車
     ("7203", "トヨタ自動車", "自動車", "完成車"),
     ("7201", "日産自動車", "自動車", "完成車"),
     ("7270", "SUBARU", "自動車", "完成車"),
     ("7261", "マツダ", "自動車", "完成車"),
-    # 通信・IT
     ("9984", "ソフトバンクG", "通信・IT", "投資/通信"),
     ("9433", "KDDI", "通信・IT", "通信"),
-    # ゲーム・エンタメ
     ("7974", "任天堂", "ゲーム・エンタメ", "ゲーム機/IP"),
     ("9766", "コナミG", "ゲーム・エンタメ", "ゲーム"),
-    # バイオ創薬
     ("2160", "ジーエヌアイG", "バイオ創薬", "創薬"),
     ("4588", "オンコリス", "バイオ創薬", "創薬"),
-    # 製薬
     ("4519", "中外製薬", "製薬", "大手製薬"),
     ("4503", "アステラス製薬", "製薬", "大手製薬"),
     ("4502", "武田薬品工業", "製薬", "大手製薬"),
-    # テーマパーク / キャラ・IP / 人材
     ("4661", "オリエンタルランド", "テーマパーク", "TDR"),
     ("8136", "サンリオ", "キャラ・IP", "IP"),
     ("6098", "リクルートHD", "人材", "求人/情報"),
-    # 不動産 / 住宅
     ("8801", "三井不動産", "不動産", "デベロッパー"),
     ("8802", "三菱地所", "不動産", "デベロッパー"),
     ("1928", "積水ハウス", "住宅", "ハウスメーカー"),
 ]
+
+# TOPIX側でも優先的にチャート生成したい追加コード（必要に応じて追記）
+EXTRA_CHART_CODES = ["9278", "8281"]
 
 
 def norm_code(c):
@@ -107,8 +98,7 @@ def _extract_ohlc(df, ticker, total_tickers):
         sub = df if total_tickers == 1 else None
     if sub is None or sub.empty:
         return None
-    needed = [col for col in ["Open", "High", "Low", "Close"] if col in sub.columns]
-    if len(needed) < 4:
+    if not all(col in sub.columns for col in ["Open", "High", "Low", "Close"]):
         return None
     return sub[["Open", "High", "Low", "Close"]].dropna()
 
@@ -155,12 +145,41 @@ def fetch_rates_and_prices_batch(codes, chunk_size=100):
     return rates, prices
 
 
+def _build_payload(sub):
+    def pack(frame, limit):
+        rows = []
+        for ts, r in frame.tail(limit).iterrows():
+            dt = pd.Timestamp(ts).strftime("%Y-%m-%d")
+            rows.append({
+                "time": dt,
+                "open": round(float(r["Open"]), 2),
+                "high": round(float(r["High"]), 2),
+                "low": round(float(r["Low"]), 2),
+                "close": round(float(r["Close"]), 2),
+            })
+        return rows
+
+    w_df = sub.resample("W-FRI").agg({
+        "Open": "first", "High": "max", "Low": "min", "Close": "last"
+    }).dropna()
+    m_df = sub.resample("ME").agg({
+        "Open": "first", "High": "max", "Low": "min", "Close": "last"
+    }).dropna()
+
+    payload = {
+        "1d": pack(sub, 120),
+        "1w": pack(w_df, 104),
+        "1M": pack(m_df, 60),
+    }
+    return payload if payload["1d"] else None
+
+
 def export_charts_json(codes, out_dir="charts"):
     os.makedirs(out_dir, exist_ok=True)
     unique_codes = sorted({norm_code(c) for c in codes if norm_code(c)})
     chunk_size = 30
     written = 0
-    failed = 0
+    missing = []
 
     for i in range(0, len(unique_codes), chunk_size):
         chunk = unique_codes[i:i + chunk_size]
@@ -177,92 +196,52 @@ def export_charts_json(codes, out_dir="charts"):
             )
         except Exception as e:
             print(f"chart batch error {i}: {e}")
-            failed += len(chunk)
+            missing.extend(chunk)
             continue
 
         for c, t in zip(chunk, tickers):
             try:
                 sub = _extract_ohlc(df, t, len(tickers))
-                if sub is None or sub.empty:
-                    failed += 1
+                payload = _build_payload(sub) if sub is not None and not sub.empty else None
+                if not payload:
+                    missing.append(c)
                     continue
-
-                def pack(frame, limit):
-                    rows = []
-                    for ts, r in frame.tail(limit).iterrows():
-                        dt = pd.Timestamp(ts).strftime("%Y-%m-%d")
-                        rows.append({
-                            "time": dt,
-                            "open": round(float(r["Open"]), 2),
-                            "high": round(float(r["High"]), 2),
-                            "low": round(float(r["Low"]), 2),
-                            "close": round(float(r["Close"]), 2),
-                        })
-                    return rows
-
-                w_df = sub.resample("W-FRI").agg({
-                    "Open": "first", "High": "max", "Low": "min", "Close": "last"
-                }).dropna()
-                m_df = sub.resample("ME").agg({
-                    "Open": "first", "High": "max", "Low": "min", "Close": "last"
-                }).dropna()
-
-                payload = {
-                    "1d": pack(sub, 120),
-                    "1w": pack(w_df, 104),
-                    "1M": pack(m_df, 60),
-                }
-                if not payload["1d"]:
-                    failed += 1
-                    continue
-
                 with open(os.path.join(out_dir, f"{c}.json"), "w", encoding="utf-8") as f:
                     json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
                 written += 1
-            except Exception as e:
-                failed += 1
-                print(f"chart item error {c}: {e}")
+            except Exception:
+                missing.append(c)
 
-    print(f"charts exported: {written}, failed: {failed}")
+    # 取りこぼし銘柄を単体フォールバックで再取得
+    recovered = 0
+    still_missing = []
+    for c in sorted(set(missing)):
+        try:
+            single = yf.download(
+                f"{c}.T",
+                period="2y",
+                interval="1d",
+                auto_adjust=False,
+                progress=False,
+            )
+            sub = _extract_ohlc(single, f"{c}.T", 1)
+            payload = _build_payload(sub) if sub is not None and not sub.empty else None
+            if payload:
+                with open(os.path.join(out_dir, f"{c}.json"), "w", encoding="utf-8") as f:
+                    json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+                written += 1
+                recovered += 1
+            else:
+                still_missing.append(c)
+            time.sleep(0.15)
+        except Exception:
+            still_missing.append(c)
+
+    print(f"charts exported: {written} (recovered: {recovered}), missing: {len(still_missing)}")
+    if still_missing:
+        print("missing sample:", still_missing[:20])
 
 
 def main():
     nk225_items = load_csv_if_exists("nikkei225.csv")
-    topix_items = load_csv_if_exists("topix.csv")
-
-    all_codes = [x[0] for x in MY_ITEMS]
-    all_codes += [x[0] for x in nk225_items]
-    all_codes += [x[0] for x in topix_items]
-
-    rates, prices = fetch_rates_and_prices_batch(all_codes)
-
-    stocks_payload = {
-        "updated_at": datetime.now(JST).strftime("%Y-%m-%d %H:%M JST"),
-        "groups": {
-            "my": {"label": "監視銘柄", "sectors": to_sectors(MY_ITEMS)},
-            "nikkei225": {"label": "日経平均225", "sectors": to_sectors(nk225_items)},
-            "topix": {"label": "TOPIX", "sectors": to_sectors(topix_items)},
-        },
-    }
-    with open("stocks.json", "w", encoding="utf-8") as f:
-        json.dump(stocks_payload, f, ensure_ascii=False)
-
-    chg_payload = {
-        "updated_at": datetime.now(JST).strftime("%Y-%m-%d %H:%M JST"),
-        "rates": rates,
-        "prices": prices,
-    }
-    with open("chg.json", "w", encoding="utf-8") as f:
-        json.dump(chg_payload, f, ensure_ascii=False)
-
-    chart_target_codes = [x[0] for x in MY_ITEMS] + [x[0] for x in nk225_items]
-    export_charts_json(chart_target_codes)
-
-    print(
-        f"done: my={len(MY_ITEMS)}, nk225={len(nk225_items)}, "
-        f"topix={len(topix_items)}, rates={len(rates)}, prices={len(prices)}"
-    )
-
-
-if __name__ == "__main__":
-    main()
+    topix_items = load_csv_if_exists("topix

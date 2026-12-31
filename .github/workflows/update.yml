@@ -36,16 +36,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          [ -f /tmp/chg.json ] && cp /tmp/chg.json chg.json
-          [ -f /tmp/stocks.json ] && cp /tmp/stocks.json stocks.json
-
-          git add chg.json stocks.json
+          git add chg.json stocks.json charts
           if git diff --cached --quiet; then
             echo "no changes"
             exit 0
           fi
 
-          git commit -m "chore: update chg.json and stocks.json"
+          git commit -m "chore: update chg.json, stocks.json and charts"
           git fetch origin main
           git rebase origin/main || git rebase --abort
           git push --force-with-lease origin main

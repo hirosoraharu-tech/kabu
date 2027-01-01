@@ -88,6 +88,14 @@
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
 
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
     .tf-bar {
       display: inline-flex;
       background: var(--panel);
@@ -95,7 +103,6 @@
       border-radius: 9px;
       padding: 3px;
       gap: 3px;
-      margin-bottom: 8px;
     }
 
     .search-row { display: flex; gap: 8px; margin-bottom: 8px; }
@@ -111,6 +118,61 @@
     }
 
     .note { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 8px; }
+
+    /* インライン展開パネル（ポップアップ・固定オーバーレイなし） */
+    .screen-drawer {
+      display: none;
+      background: var(--panel);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .screen-drawer.open { display: block; }
+
+    .screen-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .screen-title { font-size: 13px; font-weight: 800; color: #e2e8f0; }
+
+    .screen-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .chk-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid #26354d;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chk-item input { margin: 0; accent-color: var(--accent); }
+
+    .screen-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
 
     .legend-bar {
       display: flex;
@@ -178,7 +240,6 @@
       border-color: #8f3747;
     }
 
-    /* 銘柄情報ヘッダー（2段構成：コード・銘柄名 と 株価・騰落率 をしっかり分離） */
     .tile-header {
       display: flex;
       flex-direction: column;
@@ -277,12 +338,7 @@
     .tile-actions .tv-btn { background: rgba(15, 118, 110, 0.6); border-color: #2dd4bf; color: #ccfbf1; }
     .tile-actions .del-btn { background: rgba(153, 27, 27, 0.7); border-color: #f87171; color: #fee2e2; }
 
-    .tile-charts {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      width: 100%;
-    }
+    .tile-charts { display: flex; flex-direction: column; gap: 4px; width: 100%; }
 
     .pane-box {
       border-radius: 7px;
@@ -351,11 +407,41 @@
       <button id="tabTopix" type="button">TOPIX</button>
     </div>
 
-    <div class="tf-bar" role="group" aria-label="時間足切替">
-      <button class="tf-btn" data-tf="1d" type="button">日足</button>
-      <button class="tf-btn" data-tf="1w" type="button">週足</button>
-      <button class="tf-btn active" data-tf="1M" type="button">月足</button>
+    <div class="controls-row">
+      <div class="tf-bar" role="group" aria-label="時間足切替">
+        <button class="tf-btn" data-tf="1d" type="button">日足</button>
+        <button class="tf-btn" data-tf="1w" type="button">週足</button>
+        <button class="tf-btn active" data-tf="1M" type="button">月足</button>
+      </div>
+      <button id="toggleScreenBtn" type="button">スクリーニング ▼</button>
     </div>
+
+    <section id="screenDrawer" class="screen-drawer" aria-label="スクリーニング条件">
+      <div class="screen-head">
+        <span class="screen-title">スクリーニング条件（通常ページ内で開閉）</span>
+        <div class="btn-row">
+          <button id="logicAndBtn" class="active" type="button">AND</button>
+          <button id="logicOrBtn" type="button">OR</button>
+          <button id="clearScreenBtn" type="button">条件クリア</button>
+        </div>
+      </div>
+
+      <div class="screen-grid">
+        <label class="chk-item"><input type="checkbox" id="fltNoLimitUp" checked /> 直近ストップ高を除外</label>
+        <label class="chk-item"><input type="checkbox" id="fltMacdPreGc" /> MACD GC前（接近中）</label>
+        <label class="chk-item"><input type="checkbox" id="fltMacdPostGc" /> MACD GC後（確定）</label>
+        <label class="chk-item"><input type="checkbox" id="fltRsiPreGc" /> RSI GC前（接近中）</label>
+        <label class="chk-item"><input type="checkbox" id="fltRsiPostGc" /> RSI GC後（確定）</label>
+        <label class="chk-item"><input type="checkbox" id="fltSma5BelowAll" /> 5MAが全MAより下</label>
+        <label class="chk-item"><input type="checkbox" id="fltSma5BelowNo25" /> 25MA除外で5MAが他MAより下</label>
+        <label class="chk-item"><input type="checkbox" id="fltMaPreGc" /> MAまだGC前（5&lt;25&lt;75）</label>
+      </div>
+
+      <div class="screen-footer">
+        <span id="screenSummary">条件未選択（全件表示）</span>
+        <span id="screenSourceNote">指標判定: 読込待ち</span>
+      </div>
+    </section>
 
     <div class="search-row">
       <input id="searchInput" type="text" placeholder="検索 or 複数コード一括入力（例: 8035 2160）" />
@@ -374,7 +460,7 @@
     </div>
 
     <div class="note">
-      ※ ロウソク足（MA）の真下に RSI(14)＋SMA(14) と MACD(12,26,9) を右端揃えで同期表示します。気になる銘柄は「TV分析」からTradingViewへ遷移します。
+      ※ ロウソク足（MA）の真下に RSI(14)＋SMA(14) と MACD(12,26,9) を右端揃えで同期表示します。「スクリーニング」ボタンで条件パネルを開閉できます。
     </div>
 
     <div id="maLegend" class="legend-bar"></div>
@@ -416,8 +502,22 @@
       tf: "1M",
       subFilter: "すべて",
       query: "",
+      screenOpen: false,
+      screenLogic: "AND",
+      filters: {
+        noLimitUp: true,
+        macdPreGc: false,
+        macdPostGc: false,
+        rsiPreGc: false,
+        rsiPostGc: false,
+        sma5BelowAll: false,
+        sma5BelowNo25: false,
+        maPreGc: false,
+      },
       stocks: null,
       chg: { rates: {}, prices: {}, updated_at: "" },
+      screenJson: null,
+      screenComputed: new Map(),
       chartCache: new Map(),
       charts: [],
       observer: null,
@@ -441,9 +541,7 @@
     }
 
     function saveList(key, arr) {
-      try {
-        localStorage.setItem(key, JSON.stringify([...new Set(arr.map(normCode).filter(Boolean))]));
-      } catch {}
+      try { localStorage.setItem(key, JSON.stringify([...new Set(arr.map(normCode).filter(Boolean))])); } catch {}
     }
 
     let lists = {
@@ -472,7 +570,6 @@
       return map;
     }
 
-    // candles の全日付と 1:1 で揃えた配列（値がない先頭部分は { time } のみ）にして右端・縦ラインを完全一致させる
     function alignToCandles(candles, series) {
       const map = new Map();
       (series || []).forEach((p) => map.set(p.time, p));
@@ -573,6 +670,135 @@
       return { macd: macdSeries, signal: signalSeries, hist: histSeries };
     }
 
+    function computeScreenFromCandles(candles) {
+      if (!Array.isArray(candles) || candles.length < 35) return null;
+      const closes = candles.map((c) => Number(c?.close)).filter(Number.isFinite);
+      const n = closes.length;
+      if (n < 35) return null;
+      const last = n - 1;
+
+      let limitUpRecent = false;
+      for (let i = Math.max(1, last - 2); i <= last; i++) {
+        if (closes[i - 1] > 0 && (closes[i] / closes[i - 1] - 1) >= 0.15) {
+          limitUpRecent = true;
+          break;
+        }
+      }
+
+      const smaVal = (p) => {
+        const arr = calcSMA(candles, p);
+        return arr.length ? arr[arr.length - 1].value : null;
+      };
+      const ma5 = smaVal(5), ma25 = smaVal(25), ma50 = smaVal(50), ma75 = smaVal(75), ma100 = smaVal(100), ma200 = smaVal(200);
+      const othersAll = [ma25, ma50, ma75, ma100, ma200].filter((v) => v != null);
+      const othersNo25 = [ma50, ma75, ma100, ma200].filter((v) => v != null);
+
+      const sma5BelowAll = ma5 != null && othersAll.length > 0 && ma5 < Math.min(...othersAll);
+      const sma5BelowNo25 = ma5 != null && othersNo25.length > 0 && ma5 < Math.min(...othersNo25);
+      const maPreGc = ma5 != null && ma25 != null && ma75 != null && ma5 < ma25 && ma25 < ma75;
+
+      const rsi = calcRSI(candles, 14);
+      const rsiSma = calcRSISma(rsi, 14);
+      const rsiMap = new Map(rsi.map((p) => [p.time, p.value]));
+      const rsiSmaMap = new Map(rsiSma.map((p) => [p.time, p.value]));
+      const rsiDiff = candles.map((c) => {
+        const r = rsiMap.get(c.time), s = rsiSmaMap.get(c.time);
+        return (r == null || s == null) ? null : r - s;
+      });
+
+      const macdObj = calcMACD(candles, 12, 26, 9);
+      const mMap = new Map(macdObj.macd.map((p) => [p.time, p.value]));
+      const sMap = new Map(macdObj.signal.map((p) => [p.time, p.value]));
+      const macdDiff = candles.map((c) => {
+        const m = mMap.get(c.time), s = sMap.get(c.time);
+        return (m == null || s == null) ? null : m - s;
+      });
+
+      const isPreGc = (arr, scale) => {
+        if (last < 2 || arr[last] == null || arr[last - 1] == null) return false;
+        const prev = arr[last - 1], now = arr[last];
+        return prev < 0 && now < 0 && (now - prev) > 0 && Math.abs(now) <= scale;
+      };
+      const isPostGc = (arr) => {
+        if (last < 1 || arr[last] == null || arr[last - 1] == null) return false;
+        return arr[last - 1] <= 0 && arr[last] > 0;
+      };
+
+      const priceLast = closes[last] || 1;
+      return {
+        no_limit_up: !limitUpRecent,
+        macd_pre_gc: isPreGc(macdDiff, priceLast * 0.015),
+        macd_post_gc: isPostGc(macdDiff),
+        rsi_pre_gc: isPreGc(rsiDiff, 6.0),
+        rsi_post_gc: isPostGc(rsiDiff),
+        sma5_below_all: sma5BelowAll,
+        sma5_below_no25: sma5BelowNo25,
+        ma_pre_gc: maPreGc,
+      };
+    }
+
+    function getScreenEntry(code) {
+      const k = normCode(code);
+      if (state.screenJson && state.screenJson[k]) return state.screenJson[k];
+      if (state.screenComputed.has(k)) return state.screenComputed.get(k);
+      const cached = state.chartCache.get(k);
+      if (cached?.["1d"]) {
+        const entry = computeScreenFromCandles(cached["1d"]);
+        state.screenComputed.set(k, entry);
+        return entry;
+      }
+      return null;
+    }
+
+    function matchesScreen(code) {
+      const f = state.filters;
+      const activeFlags = [
+        f.macdPreGc ? "macd_pre_gc" : null,
+        f.macdPostGc ? "macd_post_gc" : null,
+        f.rsiPreGc ? "rsi_pre_gc" : null,
+        f.rsiPostGc ? "rsi_post_gc" : null,
+        f.sma5BelowAll ? "sma5_below_all" : null,
+        f.sma5BelowNo25 ? "sma5_below_no25" : null,
+        f.maPreGc ? "ma_pre_gc" : null,
+      ].filter(Boolean);
+
+      const entry = getScreenEntry(code);
+      if (!activeFlags.length && !f.noLimitUp) return true;
+      if (!entry) return !activeFlags.length;
+
+      if (f.noLimitUp && entry.no_limit_up === false) return false;
+      if (!activeFlags.length) return true;
+
+      if (state.screenLogic === "AND") {
+        return activeFlags.every((key) => Boolean(entry[key]));
+      }
+      return activeFlags.some((key) => Boolean(entry[key]));
+    }
+
+    function updateScreenSummary(matchedCount, totalCount) {
+      const f = state.filters;
+      const labels = [];
+      if (f.noLimitUp) labels.push("ストップ高除外");
+      if (f.macdPreGc) labels.push("MACD GC前");
+      if (f.macdPostGc) labels.push("MACD GC後");
+      if (f.rsiPreGc) labels.push("RSI GC前");
+      if (f.rsiPostGc) labels.push("RSI GC後");
+      if (f.sma5BelowAll) labels.push("5MA<全MA");
+      if (f.sma5BelowNo25) labels.push("25MA除5MA<他");
+      if (f.maPreGc) labels.push("MA前");
+
+      const sumEl = document.getElementById("screenSummary");
+      if (sumEl) {
+        sumEl.textContent = labels.length
+          ? `[${state.screenLogic}] ${labels.join(" / ")} → ${matchedCount} / ${totalCount} 銘柄`
+          : `条件未選択 → ${matchedCount} / ${totalCount} 銘柄`;
+      }
+      const noteEl = document.getElementById("screenSourceNote");
+      if (noteEl) {
+        noteEl.textContent = state.screenJson ? "指標判定: screen.json" : "指標判定: charts/1d 自動計算";
+      }
+    }
+
     function renderLegend() {
       const el = document.getElementById("maLegend");
       const list = MA_CONFIG[state.tf] || [];
@@ -614,27 +840,44 @@
 
     function getCurrentSectors(catalog) {
       const q = state.query.trim().toLowerCase();
-      const match = (item) => !q || [item.code, item.name, item.sector, item.tag].some((v) => String(v || "").toLowerCase().includes(q));
+      const matchQuery = (item) => !q || [item.code, item.name, item.sector, item.tag].some((v) => String(v || "").toLowerCase().includes(q));
+
+      let totalCount = 0;
+      let matchedCount = 0;
+      let sectors = [];
+
       if (["watch", "reg1", "reg2", "reg3"].includes(state.tab)) {
         const bucket = new Map();
         (lists[state.tab] || []).forEach((code) => {
           const info = catalog.get(code) || { code, name: code, sector: "未分類", tag: "" };
-          if (!match(info)) return;
+          if (!matchQuery(info)) return;
+          totalCount++;
+          if (!matchesScreen(info.code)) return;
+          matchedCount++;
           if (!bucket.has(info.sector)) bucket.set(info.sector, []);
           bucket.get(info.sector).push(info);
         });
-        return [...bucket.entries()].map(([name, items]) => ({ name, items }));
+        sectors = [...bucket.entries()].map(([name, items]) => ({ name, items }));
+      } else {
+        const groupKey = state.tab === "nk225" ? "nikkei225" : "topix";
+        sectors = (state.stocks?.groups?.[groupKey]?.sectors || [])
+          .map((sec) => {
+            const items = (sec?.items || [])
+              .map((entry) => {
+                const [code, name, tag] = Array.isArray(entry) ? entry : [entry?.code, entry?.name, entry?.tag];
+                return { code: normCode(code), name: name || normCode(code), sector: sec?.name || "その他", tag: tag || "" };
+              })
+              .filter((item) => item.code && matchQuery(item));
+            totalCount += items.length;
+            const filtered = items.filter((item) => matchesScreen(item.code));
+            matchedCount += filtered.length;
+            return { name: sec?.name || "その他", items: filtered };
+          })
+          .filter((s) => s.items.length > 0);
       }
-      const groupKey = state.tab === "nk225" ? "nikkei225" : "topix";
-      return (state.stocks?.groups?.[groupKey]?.sectors || [])
-        .map((sec) => ({
-          name: sec?.name || "その他",
-          items: (sec?.items || []).map((entry) => {
-            const [code, name, tag] = Array.isArray(entry) ? entry : [entry?.code, entry?.name, entry?.tag];
-            return { code: normCode(code), name: name || normCode(code), sector: sec?.name || "その他", tag: tag || "" };
-          }).filter((item) => item.code && match(item)),
-        }))
-        .filter((s) => s.items.length > 0);
+
+      updateScreenSummary(matchedCount, totalCount);
+      return sectors;
     }
 
     function renderSubFilter(sectors) {
@@ -671,7 +914,7 @@
       const visibleSectors = state.subFilter === "すべて" ? allSectors : allSectors.filter((s) => s.name === state.subFilter);
       const container = document.getElementById("content");
       if (!visibleSectors.length) {
-        container.innerHTML = `<div class="sector-card">表示できる銘柄がありません。</div>`;
+        container.innerHTML = `<div class="sector-card">条件に一致する銘柄がありません。</div>`;
         return;
       }
 
@@ -803,6 +1046,10 @@
         return;
       }
 
+      if (!state.screenComputed.has(normCode(code)) && json?.["1d"]) {
+        state.screenComputed.set(normCode(code), computeScreenFromCandles(json["1d"]));
+      }
+
       priceEl.innerHTML = `<span class="pane-tag">足+MA</span>`;
       rsiEl.innerHTML   = `<span class="pane-tag">RSI(14) / SMA(14)</span>`;
       macdEl.innerHTML  = `<span class="pane-tag">MACD</span>`;
@@ -899,23 +1146,83 @@
 
     async function loadData(bust = false) {
       const q = bust ? `?t=${Date.now()}` : "";
-      const [stocksRes, chgRes] = await Promise.all([
+      const [stocksRes, chgRes, screenRes] = await Promise.all([
         fetch(`./stocks.json${q}`, { cache: bust ? "reload" : "default" }).catch(() => null),
         fetch(`./chg.json${q}`, { cache: bust ? "reload" : "default" }).catch(() => null),
+        fetch(`./screen.json${q}`, { cache: bust ? "reload" : "default" }).catch(() => null),
       ]);
-      if (stocksRes && stocksRes.ok) {
-        try { state.stocks = await stocksRes.json(); } catch {}
-      }
-      if (chgRes && chgRes.ok) {
-        try { state.chg = await chgRes.json(); } catch {}
+      if (stocksRes && stocksRes.ok) { try { state.stocks = await stocksRes.json(); } catch {} }
+      if (chgRes && chgRes.ok) { try { state.chg = await chgRes.json(); } catch {} }
+      if (screenRes && screenRes.ok) {
+        try {
+          const sj = await screenRes.json();
+          state.screenJson = sj?.items && typeof sj.items === "object" ? sj.items : sj;
+        } catch {}
       }
       showStatus(state.chg?.updated_at || (state.stocks ? "JSON読込済" : "JSON未取得（監視表示中）"));
-      if (bust) state.chartCache.clear();
+      if (bust) { state.chartCache.clear(); state.screenComputed.clear(); }
       render();
+    }
+
+    function syncFilterCheckboxes() {
+      const f = state.filters;
+      document.getElementById("fltNoLimitUp").checked = f.noLimitUp;
+      document.getElementById("fltMacdPreGc").checked = f.macdPreGc;
+      document.getElementById("fltMacdPostGc").checked = f.macdPostGc;
+      document.getElementById("fltRsiPreGc").checked = f.rsiPreGc;
+      document.getElementById("fltRsiPostGc").checked = f.rsiPostGc;
+      document.getElementById("fltSma5BelowAll").checked = f.sma5BelowAll;
+      document.getElementById("fltSma5BelowNo25").checked = f.sma5BelowNo25;
+      document.getElementById("fltMaPreGc").checked = f.maPreGc;
+      document.getElementById("logicAndBtn").classList.toggle("active", state.screenLogic === "AND");
+      document.getElementById("logicOrBtn").classList.toggle("active", state.screenLogic === "OR");
     }
 
     window.addEventListener("error", (e) => showStatus("ERR: " + (e.message || "unknown")));
     window.addEventListener("unhandledrejection", (e) => showStatus("PROMISE: " + (e.reason?.message || e.reason || "error")));
+
+    document.getElementById("toggleScreenBtn").addEventListener("click", () => {
+      state.screenOpen = !state.screenOpen;
+      const drawer = document.getElementById("screenDrawer");
+      const btn = document.getElementById("toggleScreenBtn");
+      drawer.classList.toggle("open", state.screenOpen);
+      btn.classList.toggle("active", state.screenOpen);
+      btn.textContent = state.screenOpen ? "スクリーニング ▲" : "スクリーニング ▼";
+    });
+
+    const chkMap = [
+      ["fltNoLimitUp", "noLimitUp"],
+      ["fltMacdPreGc", "macdPreGc"],
+      ["fltMacdPostGc", "macdPostGc"],
+      ["fltRsiPreGc", "rsiPreGc"],
+      ["fltRsiPostGc", "rsiPostGc"],
+      ["fltSma5BelowAll", "sma5BelowAll"],
+      ["fltSma5BelowNo25", "sma5BelowNo25"],
+      ["fltMaPreGc", "maPreGc"],
+    ];
+    chkMap.forEach(([id, key]) => {
+      document.getElementById(id).addEventListener("change", (e) => {
+        state.filters[key] = e.target.checked;
+        render();
+      });
+    });
+
+    document.getElementById("logicAndBtn").addEventListener("click", () => { state.screenLogic = "AND"; syncFilterCheckboxes(); render(); });
+    document.getElementById("logicOrBtn").addEventListener("click", () => { state.screenLogic = "OR"; syncFilterCheckboxes(); render(); });
+    document.getElementById("clearScreenBtn").addEventListener("click", () => {
+      state.filters = {
+        noLimitUp: false,
+        macdPreGc: false,
+        macdPostGc: false,
+        rsiPreGc: false,
+        rsiPostGc: false,
+        sma5BelowAll: false,
+        sma5BelowNo25: false,
+        maPreGc: false,
+      };
+      syncFilterCheckboxes();
+      render();
+    });
 
     document.getElementById("tabWatch").addEventListener("click", () => { state.tab = "watch"; render(); });
     document.getElementById("tabReg1").addEventListener("click", () => { state.tab = "reg1"; render(); });
@@ -941,8 +1248,23 @@
     document.getElementById("resetReg1Btn").addEventListener("click", () => { lists.reg1 = []; saveList(STORAGE_KEYS.reg1, lists.reg1); render(); });
     document.getElementById("clearWatchBtn").addEventListener("click", () => { lists.watch = []; saveList(STORAGE_KEYS.watch, lists.watch); render(); });
     document.getElementById("reloadBtn").addEventListener("click", () => loadData(true));
-    document.getElementById("resetFilterBtn").addEventListener("click", () => { state.query = ""; state.subFilter = "すべて"; document.getElementById("searchInput").value = ""; render(); });
+    document.getElementById("resetFilterBtn").addEventListener("click", () => {
+      state.query = "";
+      state.subFilter = "すべて";
+      document.getElementById("searchInput").value = "";
+      state.filters.noLimitUp = true;
+      state.filters.macdPreGc = false;
+      state.filters.macdPostGc = false;
+      state.filters.rsiPreGc = false;
+      state.filters.rsiPostGc = false;
+      state.filters.sma5BelowAll = false;
+      state.filters.sma5BelowNo25 = false;
+      state.filters.maPreGc = false;
+      syncFilterCheckboxes();
+      render();
+    });
 
+    syncFilterCheckboxes();
     render();
     loadData(false).catch((err) => showStatus("LOAD ERR: " + (err?.message || err)));
   </script>

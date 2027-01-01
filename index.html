@@ -119,7 +119,6 @@
 
     .note { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 8px; }
 
-    /* インライン展開パネル（ポップアップ・固定オーバーレイなし） */
     .screen-drawer {
       display: none;
       background: var(--panel);
@@ -145,7 +144,7 @@
 
     .screen-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
       gap: 8px;
       margin-bottom: 10px;
     }
@@ -286,6 +285,17 @@
       text-overflow: ellipsis;
     }
 
+    .sig-pill {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #e2e8f0;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     .star-btn {
       border: none;
       background: transparent;
@@ -393,6 +403,7 @@
         <span id="updatedAt">読込中...</span>
       </div>
       <div class="btn-row">
+        <button id="scanNowBtn" type="button">現タブ一括判定</button>
         <button id="reloadBtn" type="button">再読込</button>
         <button id="resetFilterBtn" type="button">絞り込みリセット</button>
       </div>
@@ -427,11 +438,12 @@
       </div>
 
       <div class="screen-grid">
-        <label class="chk-item"><input type="checkbox" id="fltNoLimitUp" checked /> 直近ストップ高を除外</label>
-        <label class="chk-item"><input type="checkbox" id="fltMacdPreGc" /> MACD GC前（接近中）</label>
-        <label class="chk-item"><input type="checkbox" id="fltMacdPostGc" /> MACD GC後（確定）</label>
-        <label class="chk-item"><input type="checkbox" id="fltRsiPreGc" /> RSI GC前（接近中）</label>
-        <label class="chk-item"><input type="checkbox" id="fltRsiPostGc" /> RSI GC後（確定）</label>
+        <label class="chk-item"><input type="checkbox" id="fltIncludeUnloaded" checked /> 未読込・判定待ちも残す</label>
+        <label class="chk-item"><input type="checkbox" id="fltNoLimitUp" /> 直近ストップ高を除外</label>
+        <label class="chk-item"><input type="checkbox" id="fltMacdPreGc" /> MACD GC前（接近・縮小中）</label>
+        <label class="chk-item"><input type="checkbox" id="fltMacdPostGc" /> MACD GC後（直近3本以内）</label>
+        <label class="chk-item"><input type="checkbox" id="fltRsiPreGc" /> RSI GC前（接近・縮小中）</label>
+        <label class="chk-item"><input type="checkbox" id="fltRsiPostGc" /> RSI GC後（直近3本以内）</label>
         <label class="chk-item"><input type="checkbox" id="fltSma5BelowAll" /> 5MAが全MAより下</label>
         <label class="chk-item"><input type="checkbox" id="fltSma5BelowNo25" /> 25MA除外で5MAが他MAより下</label>
         <label class="chk-item"><input type="checkbox" id="fltMaPreGc" /> MAまだGC前（5&lt;25&lt;75）</label>
@@ -444,7 +456,7 @@
     </section>
 
     <div class="search-row">
-      <input id="searchInput" type="text" placeholder="検索 or 複数コード一括入力（例: 8035 2160）" />
+      <input id="searchInput" type="text" placeholder="検索 or 複数コード一括入力（例: 2053 2226 2408）" />
       <button id="addWatchBtn" class="active" type="button">監視へ追加</button>
     </div>
 
@@ -460,7 +472,7 @@
     </div>
 
     <div class="note">
-      ※ ロウソク足（MA）の真下に RSI(14)＋SMA(14) と MACD(12,26,9) を右端揃えで同期表示します。「スクリーニング」ボタンで条件パネルを開閉できます。
+      ※ 0件になる場合は「現タブ一括判定」で <code>charts/*.json</code> を一括読込するか、「未読込・判定待ちも残す」をONにして確認してください。
     </div>
 
     <div id="maLegend" class="legend-bar"></div>
@@ -505,7 +517,8 @@
       screenOpen: false,
       screenLogic: "AND",
       filters: {
-        noLimitUp: true,
+        includeUnloaded: true,
+        noLimitUp: false,
         macdPreGc: false,
         macdPostGc: false,
         rsiPreGc: false,
@@ -671,10 +684,10 @@
     }
 
     function computeScreenFromCandles(candles) {
-      if (!Array.isArray(candles) || candles.length < 35) return null;
+      if (!Array.isArray(candles) || candles.length < 30) return null;
       const closes = candles.map((c) => Number(c?.close)).filter(Number.isFinite);
       const n = closes.length;
-      if (n < 35) return null;
+      if (n < 30) return null;
       const last = n - 1;
 
       let limitUpRecent = false;
@@ -714,23 +727,23 @@
         return (m == null || s == null) ? null : m - s;
       });
 
-      const isPreGc = (arr, scale) => {
+      const isPreGc = (arr) => {
         if (last < 2 || arr[last] == null || arr[last - 1] == null) return false;
-        const prev = arr[last - 1], now = arr[last];
-        return prev < 0 && now < 0 && (now - prev) > 0 && Math.abs(now) <= scale;
+        return arr[last - 1] < 0 && arr[last] < 0 && arr[last] > arr[last - 1];
       };
-      const isPostGc = (arr) => {
-        if (last < 1 || arr[last] == null || arr[last - 1] == null) return false;
-        return arr[last - 1] <= 0 && arr[last] > 0;
+      const isPostGcRecent = (arr) => {
+        for (let i = Math.max(1, last - 2); i <= last; i++) {
+          if (arr[i - 1] != null && arr[i] != null && arr[i - 1] <= 0 && arr[i] > 0) return true;
+        }
+        return false;
       };
 
-      const priceLast = closes[last] || 1;
       return {
         no_limit_up: !limitUpRecent,
-        macd_pre_gc: isPreGc(macdDiff, priceLast * 0.015),
-        macd_post_gc: isPostGc(macdDiff),
-        rsi_pre_gc: isPreGc(rsiDiff, 6.0),
-        rsi_post_gc: isPostGc(rsiDiff),
+        macd_pre_gc: isPreGc(macdDiff),
+        macd_post_gc: isPostGcRecent(macdDiff),
+        rsi_pre_gc: isPreGc(rsiDiff),
+        rsi_post_gc: isPostGcRecent(rsiDiff),
         sma5_below_all: sma5BelowAll,
         sma5_below_no25: sma5BelowNo25,
         ma_pre_gc: maPreGc,
@@ -742,12 +755,25 @@
       if (state.screenJson && state.screenJson[k]) return state.screenJson[k];
       if (state.screenComputed.has(k)) return state.screenComputed.get(k);
       const cached = state.chartCache.get(k);
-      if (cached?.["1d"]) {
-        const entry = computeScreenFromCandles(cached["1d"]);
+      const series = cached?.["1d"] || cached?.["1w"] || cached?.["1M"];
+      if (Array.isArray(series) && series.length) {
+        const entry = computeScreenFromCandles(series);
         state.screenComputed.set(k, entry);
         return entry;
       }
       return null;
+    }
+
+    function getSignalLabel(code) {
+      const e = getScreenEntry(code);
+      if (!e) return "未読込";
+      const tags = [];
+      if (e.macd_pre_gc) tags.push("MACD前");
+      if (e.macd_post_gc) tags.push("MACD後");
+      if (e.rsi_pre_gc) tags.push("RSI前");
+      if (e.rsi_post_gc) tags.push("RSI後");
+      if (e.no_limit_up === false) tags.push("急騰");
+      return tags.length ? tags.join("·") : "該当なし";
     }
 
     function matchesScreen(code) {
@@ -763,26 +789,29 @@
       ].filter(Boolean);
 
       const entry = getScreenEntry(code);
-      if (!activeFlags.length && !f.noLimitUp) return true;
-      if (!entry) return !activeFlags.length;
+      if (!activeFlags.length && !f.noLimitUp) return { ok: true, unloaded: false };
 
-      if (f.noLimitUp && entry.no_limit_up === false) return false;
-      if (!activeFlags.length) return true;
-
-      if (state.screenLogic === "AND") {
-        return activeFlags.every((key) => Boolean(entry[key]));
+      if (!entry) {
+        return { ok: Boolean(f.includeUnloaded), unloaded: true };
       }
-      return activeFlags.some((key) => Boolean(entry[key]));
+
+      if (f.noLimitUp && entry.no_limit_up === false) return { ok: false, unloaded: false };
+      if (!activeFlags.length) return { ok: true, unloaded: false };
+
+      const ok = state.screenLogic === "AND"
+        ? activeFlags.every((key) => Boolean(entry[key]))
+        : activeFlags.some((key) => Boolean(entry[key]));
+      return { ok, unloaded: false };
     }
 
-    function updateScreenSummary(matchedCount, totalCount) {
+    function updateScreenSummary(matchedCount, unloadedCount, totalCount) {
       const f = state.filters;
       const labels = [];
-      if (f.noLimitUp) labels.push("ストップ高除外");
-      if (f.macdPreGc) labels.push("MACD GC前");
-      if (f.macdPostGc) labels.push("MACD GC後");
-      if (f.rsiPreGc) labels.push("RSI GC前");
-      if (f.rsiPostGc) labels.push("RSI GC後");
+      if (f.noLimitUp) labels.push("急騰除外");
+      if (f.macdPreGc) labels.push("MACD前");
+      if (f.macdPostGc) labels.push("MACD後");
+      if (f.rsiPreGc) labels.push("RSI前");
+      if (f.rsiPostGc) labels.push("RSI後");
       if (f.sma5BelowAll) labels.push("5MA<全MA");
       if (f.sma5BelowNo25) labels.push("25MA除5MA<他");
       if (f.maPreGc) labels.push("MA前");
@@ -790,12 +819,12 @@
       const sumEl = document.getElementById("screenSummary");
       if (sumEl) {
         sumEl.textContent = labels.length
-          ? `[${state.screenLogic}] ${labels.join(" / ")} → ${matchedCount} / ${totalCount} 銘柄`
-          : `条件未選択 → ${matchedCount} / ${totalCount} 銘柄`;
+          ? `[${state.screenLogic}] ${labels.join(" / ")} → ${matchedCount} / ${totalCount} 銘柄（未読込 ${unloadedCount}）`
+          : `条件未選択 → ${matchedCount} / ${totalCount} 銘柄（未読込 ${unloadedCount}）`;
       }
       const noteEl = document.getElementById("screenSourceNote");
       if (noteEl) {
-        noteEl.textContent = state.screenJson ? "指標判定: screen.json" : "指標判定: charts/1d 自動計算";
+        noteEl.textContent = state.screenJson ? "指標判定: screen.json" : "指標判定: charts 自動計算";
       }
     }
 
@@ -819,6 +848,10 @@
         if (!res.ok) { state.chartCache.set(k, null); return null; }
         const data = await res.json();
         state.chartCache.set(k, data);
+        const series = data?.["1d"] || data?.["1w"] || data?.["1M"];
+        if (Array.isArray(series) && series.length) {
+          state.screenComputed.set(k, computeScreenFromCandles(series));
+        }
         return data;
       } catch { state.chartCache.set(k, null); return null; }
     }
@@ -844,6 +877,7 @@
 
       let totalCount = 0;
       let matchedCount = 0;
+      let unloadedCount = 0;
       let sectors = [];
 
       if (["watch", "reg1", "reg2", "reg3"].includes(state.tab)) {
@@ -852,7 +886,9 @@
           const info = catalog.get(code) || { code, name: code, sector: "未分類", tag: "" };
           if (!matchQuery(info)) return;
           totalCount++;
-          if (!matchesScreen(info.code)) return;
+          const res = matchesScreen(info.code);
+          if (res.unloaded) unloadedCount++;
+          if (!res.ok) return;
           matchedCount++;
           if (!bucket.has(info.sector)) bucket.set(info.sector, []);
           bucket.get(info.sector).push(info);
@@ -869,14 +905,18 @@
               })
               .filter((item) => item.code && matchQuery(item));
             totalCount += items.length;
-            const filtered = items.filter((item) => matchesScreen(item.code));
+            const filtered = items.filter((item) => {
+              const res = matchesScreen(item.code);
+              if (res.unloaded) unloadedCount++;
+              return res.ok;
+            });
             matchedCount += filtered.length;
             return { name: sec?.name || "その他", items: filtered };
           })
           .filter((s) => s.items.length > 0);
       }
 
-      updateScreenSummary(matchedCount, totalCount);
+      updateScreenSummary(matchedCount, unloadedCount, totalCount);
       return sectors;
     }
 
@@ -914,7 +954,7 @@
       const visibleSectors = state.subFilter === "すべて" ? allSectors : allSectors.filter((s) => s.name === state.subFilter);
       const container = document.getElementById("content");
       if (!visibleSectors.length) {
-        container.innerHTML = `<div class="sector-card">条件に一致する銘柄がありません。</div>`;
+        container.innerHTML = `<div class="sector-card">条件に一致する銘柄がありません。「現タブ一括判定」または「未読込・判定待ちも残す」をお試しください。</div>`;
         return;
       }
 
@@ -927,6 +967,7 @@
           const isWatched = lists.watch.includes(item.code);
           const tvUrl = `https://jp.tradingview.com/chart/?symbol=TSE%3A${encodeURIComponent(item.code)}`;
           const baseId = `${state.tab}-${item.code}`;
+          const sigText = getSignalLabel(item.code);
 
           return `
             <div class="tile ${isDown ? "down" : ""}" data-code="${item.code}" data-baseid="${baseId}">
@@ -935,6 +976,7 @@
                   <div class="title-group">
                     <span class="code-badge">${item.code}</span>
                     <span class="name">${item.name}</span>
+                    <span class="sig-pill">${sigText}</span>
                     <button type="button" class="star-btn ${isWatched ? "" : "off"}" data-star="${item.code}" title="監視切替">★</button>
                   </div>
                   <div class="tile-actions">
@@ -1046,10 +1088,6 @@
         return;
       }
 
-      if (!state.screenComputed.has(normCode(code)) && json?.["1d"]) {
-        state.screenComputed.set(normCode(code), computeScreenFromCandles(json["1d"]));
-      }
-
       priceEl.innerHTML = `<span class="pane-tag">足+MA</span>`;
       rsiEl.innerHTML   = `<span class="pane-tag">RSI(14) / SMA(14)</span>`;
       macdEl.innerHTML  = `<span class="pane-tag">MACD</span>`;
@@ -1132,6 +1170,26 @@
       });
     }
 
+    async function scanCurrentTabCharts() {
+      const catalog = buildCatalogMap();
+      const sectors = getCurrentSectors({ ...catalog, get: () => null });
+      const codes = ["watch", "reg1", "reg2", "reg3"].includes(state.tab)
+        ? [...lists[state.tab]]
+        : (state.stocks?.groups?.[state.tab === "nk225" ? "nikkei225" : "topix"]?.sectors || [])
+            .flatMap((s) => (s?.items || []).map((e) => normCode(Array.isArray(e) ? e[0] : e?.code))).filter(Boolean);
+
+      if (!codes.length) return;
+      showStatus(`判定中... 0 / ${codes.length}`);
+      const batchSize = 6;
+      for (let i = 0; i < codes.length; i += batchSize) {
+        const batch = codes.slice(i, i + batchSize);
+        await Promise.all(batch.map((c) => fetchChartJSON(c, false)));
+        showStatus(`判定中... ${Math.min(i + batchSize, codes.length)} / ${codes.length}`);
+      }
+      showStatus(state.chg?.updated_at || `判定完了 (${codes.length}銘柄)`);
+      render();
+    }
+
     function parseInputCodes() {
       return document.getElementById("searchInput").value.split(/[\s,、]+/).map(normCode).filter(Boolean);
     }
@@ -1166,6 +1224,7 @@
 
     function syncFilterCheckboxes() {
       const f = state.filters;
+      document.getElementById("fltIncludeUnloaded").checked = f.includeUnloaded;
       document.getElementById("fltNoLimitUp").checked = f.noLimitUp;
       document.getElementById("fltMacdPreGc").checked = f.macdPreGc;
       document.getElementById("fltMacdPostGc").checked = f.macdPostGc;
@@ -1181,6 +1240,8 @@
     window.addEventListener("error", (e) => showStatus("ERR: " + (e.message || "unknown")));
     window.addEventListener("unhandledrejection", (e) => showStatus("PROMISE: " + (e.reason?.message || e.reason || "error")));
 
+    document.getElementById("scanNowBtn").addEventListener("click", () => scanCurrentTabCharts());
+
     document.getElementById("toggleScreenBtn").addEventListener("click", () => {
       state.screenOpen = !state.screenOpen;
       const drawer = document.getElementById("screenDrawer");
@@ -1191,6 +1252,7 @@
     });
 
     const chkMap = [
+      ["fltIncludeUnloaded", "includeUnloaded"],
       ["fltNoLimitUp", "noLimitUp"],
       ["fltMacdPreGc", "macdPreGc"],
       ["fltMacdPostGc", "macdPostGc"],
@@ -1211,6 +1273,7 @@
     document.getElementById("logicOrBtn").addEventListener("click", () => { state.screenLogic = "OR"; syncFilterCheckboxes(); render(); });
     document.getElementById("clearScreenBtn").addEventListener("click", () => {
       state.filters = {
+        includeUnloaded: true,
         noLimitUp: false,
         macdPreGc: false,
         macdPostGc: false,
@@ -1252,14 +1315,17 @@
       state.query = "";
       state.subFilter = "すべて";
       document.getElementById("searchInput").value = "";
-      state.filters.noLimitUp = true;
-      state.filters.macdPreGc = false;
-      state.filters.macdPostGc = false;
-      state.filters.rsiPreGc = false;
-      state.filters.rsiPostGc = false;
-      state.filters.sma5BelowAll = false;
-      state.filters.sma5BelowNo25 = false;
-      state.filters.maPreGc = false;
+      state.filters = {
+        includeUnloaded: true,
+        noLimitUp: false,
+        macdPreGc: false,
+        macdPostGc: false,
+        rsiPreGc: false,
+        rsiPostGc: false,
+        sma5BelowAll: false,
+        sma5BelowNo25: false,
+        maPreGc: false,
+      };
       syncFilterCheckboxes();
       render();
     });

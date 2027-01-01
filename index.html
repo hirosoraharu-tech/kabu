@@ -20,9 +20,7 @@
       --down: #f87171;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -32,10 +30,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
     }
 
-    .app {
-      max-width: 1400px;
-      margin: 0 auto;
-    }
+    .app { max-width: 1400px; margin: 0 auto; }
 
     .topbar {
       display: flex;
@@ -68,14 +63,9 @@
       font-size: 11px;
     }
 
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
 
-    button,
-    a.btn {
+    button, a.btn {
       appearance: none;
       border: 1px solid #334155;
       background: var(--panel-2);
@@ -92,31 +82,11 @@
       justify-content: center;
     }
 
-    button.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
+    button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.danger { background: rgba(153, 27, 27, 0.35); border-color: var(--danger-border); color: #fecaca; }
 
-    button.danger {
-      background: rgba(153, 27, 27, 0.35);
-      border-color: var(--danger-border);
-      color: #fecaca;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 8px;
-    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
 
     .tf-bar {
       display: inline-flex;
@@ -128,12 +98,7 @@
       margin-bottom: 8px;
     }
 
-    .search-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
+    .search-row { display: flex; gap: 8px; margin-bottom: 8px; }
     .search-row input {
       flex: 1;
       min-width: 0;
@@ -145,12 +110,7 @@
       font-size: 14px;
     }
 
-    .note {
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.5;
-      margin-bottom: 8px;
-    }
+    .note { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 8px; }
 
     .legend-bar {
       display: flex;
@@ -166,19 +126,8 @@
       color: var(--muted);
     }
 
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      white-space: nowrap;
-    }
-
-    .legend-swatch {
-      width: 14px;
-      height: 2px;
-      border-radius: 1px;
-      display: inline-block;
-    }
+    .legend-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .legend-swatch { width: 14px; height: 2px; border-radius: 1px; display: inline-block; }
 
     .sub-filter-bar {
       display: flex;
@@ -206,23 +155,11 @@
       font-size: 14px;
     }
 
-    .sector-count {
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 500;
-    }
+    .sector-count { color: var(--muted); font-size: 12px; font-weight: 500; }
 
-    /* スマホ・タブレットは1列の大型横長タイル、広画面のみ2列 */
-    .tiles {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-
-    @media (min-width: 1200px) {
-      .tiles {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
+    .tiles { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 1280px) {
+      .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     .tile {
@@ -243,118 +180,72 @@
     }
 
     .tile-left {
-      flex: 0 0 32%;
-      max-width: 210px;
-      min-width: 118px;
+      flex: 0 0 118px;
+      max-width: 165px;
+      min-width: 104px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 6px;
     }
 
-    .tile-top {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-
-    .code {
-      font-weight: 800;
-      font-size: 13px;
-      letter-spacing: 0.02em;
-    }
-
-    .star-btn {
-      border: none;
-      background: transparent;
-      padding: 0 1px;
-      font-size: 14px;
-      line-height: 1;
-      color: var(--gold);
-      cursor: pointer;
-    }
-
-    .star-btn.off {
-      color: #64748b;
-    }
-
-    .chg {
-      font-size: 12px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-
+    .tile-top { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .code { font-weight: 800; font-size: 13px; letter-spacing: 0.02em; }
+    .star-btn { border: none; background: transparent; padding: 0 1px; font-size: 14px; line-height: 1; color: var(--gold); cursor: pointer; }
+    .star-btn.off { color: #64748b; }
+    .chg { font-size: 12px; font-weight: 800; white-space: nowrap; }
     .chg.up { color: var(--up); }
     .chg.down { color: var(--down); }
+    .name { font-size: 12px; font-weight: 700; line-height: 1.25; word-break: break-word; }
+    .meta { font-size: 10px; color: #cbd5e1; opacity: 0.85; }
 
-    .name {
-      font-size: 12px;
-      font-weight: 700;
-      line-height: 1.25;
-      word-break: break-word;
-    }
+    .tile-bottom { display: flex; flex-direction: column; gap: 5px; }
+    .price { font-size: 13px; font-weight: 800; white-space: nowrap; }
+    .tile-actions { display: flex; gap: 4px; flex-wrap: nowrap; }
+    .tile-actions a, .tile-actions button { padding: 4px 6px; font-size: 10px; border-radius: 6px; white-space: nowrap; flex: 1; }
+    .tile-actions .tv-btn { background: rgba(15, 118, 110, 0.55); border-color: #2dd4bf; color: #ccfbf1; }
+    .tile-actions .del-btn { background: rgba(153, 27, 27, 0.65); border-color: #f87171; color: #fee2e2; }
 
-    .meta {
-      font-size: 10px;
-      color: #cbd5e1;
-      opacity: 0.85;
-    }
-
-    .tile-bottom {
+    /* 右側：価格足（上）＋ RSI（中）＋ MACD（下）の常時外出しスタック */
+    .tile-right {
+      flex: 1 1 auto;
+      min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-    }
-
-    .price {
-      font-size: 13px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-
-    .tile-actions {
-      display: flex;
       gap: 4px;
-      flex-wrap: nowrap;
     }
 
-    .tile-actions a,
-    .tile-actions button {
-      padding: 4px 6px;
-      font-size: 10px;
-      border-radius: 6px;
-      white-space: nowrap;
-      flex: 1;
-    }
-
-    .tile-actions .tv-btn {
-      background: rgba(15, 118, 110, 0.55);
-      border-color: #2dd4bf;
-      color: #ccfbf1;
-    }
-
-    .tile-actions .del-btn {
-      background: rgba(153, 27, 27, 0.65);
-      border-color: #f87171;
-      color: #fee2e2;
-    }
-
-    .tile-right {
-      flex: 1 1 68%;
-      min-width: 0;
-      height: 195px;
-      border-radius: 8px;
+    .pane-box {
+      border-radius: 7px;
       overflow: hidden;
-      background: rgba(6, 14, 12, 0.82);
+      background: rgba(6, 14, 12, 0.86);
       border: 1px solid rgba(255, 255, 255, 0.12);
       position: relative;
     }
 
+    .pane-tag {
+      position: absolute;
+      top: 3px;
+      left: 6px;
+      z-index: 2;
+      font-size: 9px;
+      font-weight: 700;
+      color: rgba(226, 232, 240, 0.82);
+      pointer-events: none;
+      background: rgba(11, 17, 32, 0.65);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    .pane-price { height: 156px; }
+    .pane-rsi   { height: 68px; }
+    .pane-macd  { height: 74px; }
+
     @media (min-width: 700px) {
-      .tile-right {
-        height: 215px;
-      }
+      .tile-left { flex: 0 0 165px; }
+      .pane-price { height: 176px; }
+      .pane-rsi   { height: 74px; }
+      .pane-macd  { height: 80px; }
     }
 
     .chart-fallback {
@@ -414,7 +305,7 @@
     </div>
 
     <div class="note">
-      ※ 上部の「日足／週足／月足」で全タイルを一括切替できます。気になる銘柄は「TV分析」からTradingViewへ遷移します。監視銘柄（★）はリセットで消えません。
+      ※ チャート外の下段に RSI(14) と MACD(12,26,9) を常時同期表示します。気になる銘柄は「TV分析」からTradingViewへ遷移します。
     </div>
 
     <div id="maLegend" class="legend-bar"></div>
@@ -430,7 +321,6 @@
       reg3: "kabu_reg3_v1",
     };
 
-    // 日足：写真（MultiInd）準拠の細線カラー / 週足・月足：赤・黄・青
     const MA_CONFIG = {
       "1d": [
         { period: 5,   label: "5日(赤)",   color: "#ef4444", width: 1.2 },
@@ -461,6 +351,7 @@
       chg: { rates: {}, prices: {}, updated_at: "" },
       chartCache: new Map(),
       charts: [],
+      observer: null,
     };
 
     function normCode(c) {
@@ -472,9 +363,7 @@
         const raw = localStorage.getItem(key);
         const arr = raw ? JSON.parse(raw) : fallback;
         return Array.isArray(arr) ? [...new Set(arr.map(normCode).filter(Boolean))] : fallback;
-      } catch {
-        return fallback;
-      }
+      } catch { return fallback; }
     }
 
     function saveList(key, arr) {
@@ -490,14 +379,11 @@
 
     function buildCatalogMap() {
       const map = new Map();
-      const groups = state.stocks?.groups || {};
-      Object.values(groups).forEach((g) => {
+      Object.values(state.stocks?.groups || {}).forEach((g) => {
         (g.sectors || []).forEach((sec) => {
           (sec.items || []).forEach(([code, name, tag]) => {
             const k = normCode(code);
-            if (!map.has(k)) {
-              map.set(k, { code: k, name: name || k, sector: sec.name || "その他", tag: tag || "" });
-            }
+            if (!map.has(k)) map.set(k, { code: k, name: name || k, sector: sec.name || "その他", tag: tag || "" });
           });
         });
       });
@@ -512,17 +398,84 @@
         const c = Number(candles[i].close);
         if (!Number.isFinite(c)) continue;
         sum += c;
-        if (i >= period) {
-          sum -= Number(candles[i - period].close || 0);
-        }
-        if (i >= period - 1) {
-          out.push({
-            time: candles[i].time,
-            value: Number((sum / period).toFixed(2)),
-          });
-        }
+        if (i >= period) sum -= Number(candles[i - period].close || 0);
+        if (i >= period - 1) out.push({ time: candles[i].time, value: Number((sum / period).toFixed(2)) });
       }
       return out;
+    }
+
+    function calcRSI(candles, period = 14) {
+      if (!Array.isArray(candles) || candles.length <= period) return [];
+      const closes = candles.map((c) => Number(c.close));
+      const out = [];
+      let gainSum = 0, lossSum = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) gainSum += diff; else lossSum += -diff;
+      }
+      let avgGain = gainSum / period;
+      let avgLoss = lossSum / period;
+      const pushRsi = (idx) => {
+        const rsi = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+        out.push({ time: candles[idx].time, value: Number(rsi.toFixed(2)) });
+      };
+      pushRsi(period);
+      for (let i = period + 1; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        const gain = diff > 0 ? diff : 0;
+        const loss = diff < 0 ? -diff : 0;
+        avgGain = (avgGain * (period - 1) + gain) / period;
+        avgLoss = (avgLoss * (period - 1) + loss) / period;
+        pushRsi(i);
+      }
+      return out;
+    }
+
+    function calcEMAArray(values, period) {
+      if (values.length < period) return [];
+      const k = 2 / (period + 1);
+      const out = new Array(values.length).fill(null);
+      let sum = 0;
+      for (let i = 0; i < period; i++) sum += values[i];
+      let ema = sum / period;
+      out[period - 1] = ema;
+      for (let i = period; i < values.length; i++) {
+        ema = values[i] * k + ema * (1 - k);
+        out[i] = ema;
+      }
+      return out;
+    }
+
+    function calcMACD(candles, fast = 12, slow = 26, signal = 9) {
+      if (!Array.isArray(candles) || candles.length < slow + signal) return { macd: [], signal: [], hist: [] };
+      const closes = candles.map((c) => Number(c.close));
+      const emaFast = calcEMAArray(closes, fast);
+      const emaSlow = calcEMAArray(closes, slow);
+      const macdSeries = [];
+      const macdRaw = [];
+      for (let i = 0; i < closes.length; i++) {
+        if (emaFast[i] == null || emaSlow[i] == null) { macdRaw.push(null); continue; }
+        const v = emaFast[i] - emaSlow[i];
+        macdRaw.push(v);
+        macdSeries.push({ time: candles[i].time, value: Number(v.toFixed(2)) });
+      }
+      const start = macdRaw.findIndex((v) => v != null);
+      if (start < 0) return { macd: [], signal: [], hist: [] };
+      const valid = macdRaw.slice(start);
+      const sigRaw = calcEMAArray(valid, signal);
+      const signalSeries = [], histSeries = [];
+      for (let i = 0; i < valid.length; i++) {
+        if (sigRaw[i] == null) continue;
+        const t = candles[start + i].time;
+        const m = valid[i], s = sigRaw[i], h = m - s;
+        signalSeries.push({ time: t, value: Number(s.toFixed(2)) });
+        histSeries.push({
+          time: t,
+          value: Number(h.toFixed(2)),
+          color: h >= 0 ? "rgba(34, 197, 94, 0.72)" : "rgba(239, 68, 68, 0.72)",
+        });
+      }
+      return { macd: macdSeries, signal: signalSeries, hist: histSeries };
     }
 
     function renderLegend() {
@@ -530,39 +483,27 @@
       const list = MA_CONFIG[state.tf] || [];
       el.innerHTML =
         `<span style="font-weight:700;color:#e2e8f0;">MA:</span>` +
-        list
-          .map(
-            (m) =>
-              `<span class="legend-item"><span class="legend-swatch" style="background:${m.color};height:${Math.max(1.5, m.width)}px;"></span>${m.label}</span>`
-          )
-          .join("");
+        list.map((m) => `<span class="legend-item"><span class="legend-swatch" style="background:${m.color};height:${Math.max(1.5, m.width)}px;"></span>${m.label}</span>`).join("") +
+        `<span class="legend-item" style="margin-left:6px;color:#cbd5e1;">| RSI(14) 30/70</span>` +
+        `<span class="legend-item" style="color:#cbd5e1;">| MACD(12,26,9)</span>`;
     }
 
     async function fetchChartJSON(code, bust = false) {
       const k = normCode(code);
-      if (!bust && state.chartCache.has(k)) {
-        return state.chartCache.get(k);
-      }
+      if (!bust && state.chartCache.has(k)) return state.chartCache.get(k);
       const q = bust ? `?t=${Date.now()}` : "";
       try {
         const res = await fetch(`./charts/${k}.json${q}`, { cache: bust ? "reload" : "default" });
-        if (!res.ok) {
-          state.chartCache.set(k, null);
-          return null;
-        }
+        if (!res.ok) { state.chartCache.set(k, null); return null; }
         const data = await res.json();
         state.chartCache.set(k, data);
         return data;
-      } catch {
-        state.chartCache.set(k, null);
-        return null;
-      }
+      } catch { state.chartCache.set(k, null); return null; }
     }
 
     function destroyCharts() {
-      state.charts.forEach((ch) => {
-        try { ch.remove(); } catch {}
-      });
+      if (state.observer) { state.observer.disconnect(); state.observer = null; }
+      state.charts.forEach((ch) => { try { ch.remove(); } catch {} });
       state.charts = [];
     }
 
@@ -571,91 +512,52 @@
       document.getElementById("tabReg1").textContent = `登録1 (${lists.reg1.length})`;
       document.getElementById("tabReg2").textContent = `登録2 (${lists.reg2.length})`;
       document.getElementById("tabReg3").textContent = `登録3 (${lists.reg3.length})`;
-
-      const tabMap = {
-        watch: "tabWatch",
-        reg1: "tabReg1",
-        reg2: "tabReg2",
-        reg3: "tabReg3",
-        nk225: "tabNk225",
-        topix: "tabTopix",
-      };
-      Object.entries(tabMap).forEach(([key, id]) => {
-        document.getElementById(id).classList.toggle("active", state.tab === key);
-      });
+      const tabMap = { watch: "tabWatch", reg1: "tabReg1", reg2: "tabReg2", reg3: "tabReg3", nk225: "tabNk225", topix: "tabTopix" };
+      Object.entries(tabMap).forEach(([k, id]) => document.getElementById(id).classList.toggle("active", state.tab === k));
     }
 
     function getCurrentSectors(catalog) {
       const q = state.query.trim().toLowerCase();
-      const matchQuery = (item) => {
-        if (!q) return true;
-        return (
-          item.code.toLowerCase().includes(q) ||
-          item.name.toLowerCase().includes(q) ||
-          item.sector.toLowerCase().includes(q) ||
-          item.tag.toLowerCase().includes(q)
-        );
-      };
-
+      const match = (item) => !q || [item.code, item.name, item.sector, item.tag].some((v) => v.toLowerCase().includes(q));
       if (["watch", "reg1", "reg2", "reg3"].includes(state.tab)) {
-        const codes = lists[state.tab] || [];
         const bucket = new Map();
-        codes.forEach((code) => {
+        (lists[state.tab] || []).forEach((code) => {
           const info = catalog.get(code) || { code, name: code, sector: "未分類", tag: "" };
-          if (!matchQuery(info)) return;
+          if (!match(info)) return;
           if (!bucket.has(info.sector)) bucket.set(info.sector, []);
           bucket.get(info.sector).push(info);
         });
         return [...bucket.entries()].map(([name, items]) => ({ name, items }));
       }
-
       const groupKey = state.tab === "nk225" ? "nikkei225" : "topix";
-      const rawSectors = state.stocks?.groups?.[groupKey]?.sectors || [];
-      return rawSectors
+      return (state.stocks?.groups?.[groupKey]?.sectors || [])
         .map((sec) => ({
           name: sec.name || "その他",
-          items: (sec.items || [])
-            .map(([code, name, tag]) => ({
-              code: normCode(code),
-              name: name || normCode(code),
-              sector: sec.name || "その他",
-              tag: tag || "",
-            }))
-            .filter(matchQuery),
+          items: (sec.items || []).map(([code, name, tag]) => ({ code: normCode(code), name: name || normCode(code), sector: sec.name || "その他", tag: tag || "" })).filter(match),
         }))
-        .filter((sec) => sec.items.length > 0);
+        .filter((s) => s.items.length > 0);
     }
 
     function renderSubFilter(sectors) {
       const bar = document.getElementById("subFilterBar");
       const names = ["すべて", ...sectors.map((s) => s.name)];
       if (!names.includes(state.subFilter)) state.subFilter = "すべて";
-      bar.innerHTML = names
-        .map(
-          (name) =>
-            `<button type="button" class="sub-btn ${state.subFilter === name ? "active" : ""}" data-sub="${encodeURIComponent(name)}">${name}</button>`
-        )
-        .join("");
+      bar.innerHTML = names.map((name) => `<button type="button" class="sub-btn ${state.subFilter === name ? "active" : ""}" data-sub="${encodeURIComponent(name)}">${name}</button>`).join("");
       bar.querySelectorAll(".sub-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.subFilter = decodeURIComponent(btn.dataset.sub);
-          render();
-        });
+        btn.addEventListener("click", () => { state.subFilter = decodeURIComponent(btn.dataset.sub); render(); });
       });
     }
 
     function formatPrice(val) {
       if (val === undefined || val === null || val === "") return "—";
       const n = Number(val);
-      if (!Number.isFinite(n)) return String(val);
-      return `${n.toLocaleString("ja-JP")}円`;
+      return Number.isFinite(n) ? `${n.toLocaleString("ja-JP")}円` : String(val);
     }
 
     function formatRate(val) {
       if (val === undefined || val === null || val === "") return "";
       const n = Number(val);
-      if (!Number.isFinite(n)) return "";
-      return `${n >= 0 ? "+" : ""}${n.toFixed(2)}%`;
+      return Number.isFinite(n) ? `${n >= 0 ? "+" : ""}${n.toFixed(2)}%` : "";
     }
 
     function render() {
@@ -667,76 +569,59 @@
       const allSectors = getCurrentSectors(catalog);
       renderSubFilter(allSectors);
 
-      const visibleSectors =
-        state.subFilter === "すべて"
-          ? allSectors
-          : allSectors.filter((s) => s.name === state.subFilter);
-
+      const visibleSectors = state.subFilter === "すべて" ? allSectors : allSectors.filter((s) => s.name === state.subFilter);
       const container = document.getElementById("content");
-      if (visibleSectors.length === 0) {
+      if (!visibleSectors.length) {
         container.innerHTML = `<div class="sector-card">表示できる銘柄がありません。</div>`;
         return;
       }
 
-      container.innerHTML = visibleSectors
-        .map((sec) => {
-          const tilesHtml = sec.items
-            .map((item) => {
-              const rateNum = Number(state.chg?.rates?.[item.code]);
-              const isDown = Number.isFinite(rateNum) && rateNum < 0;
-              const rateText = formatRate(state.chg?.rates?.[item.code]);
-              const priceText = formatPrice(state.chg?.prices?.[item.code]);
-              const isWatched = lists.watch.includes(item.code);
-              const tvUrl = `https://jp.tradingview.com/chart/?symbol=TSE%3A${encodeURIComponent(item.code)}`;
-
-              return `
-                <div class="tile ${isDown ? "down" : ""}" data-code="${item.code}">
-                  <div class="tile-left">
-                    <div>
-                      <div class="tile-top">
-                        <span class="code">${item.code}</span>
-                        <button type="button" class="star-btn ${isWatched ? "" : "off"}" data-star="${item.code}" title="監視切替">★</button>
-                        ${rateText ? `<span class="chg ${isDown ? "down" : "up"}">${rateText}</span>` : ""}
-                      </div>
-                      <div class="name">${item.name}</div>
-                      ${item.tag ? `<div class="meta">${item.tag}</div>` : ""}
-                    </div>
-                    <div class="tile-bottom">
-                      <span class="price">${priceText}</span>
-                      <div class="tile-actions">
-                        <a class="btn tv-btn" href="${tvUrl}" target="_blank" rel="noopener">TV分析</a>
-                        <button type="button" class="del-btn" data-del="${item.code}">削除</button>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="tile-right" id="chart-${state.tab}-${item.code}">
-                    <div class="chart-fallback">読込中...</div>
-                  </div>
-                </div>
-              `;
-            })
-            .join("");
+      container.innerHTML = visibleSectors.map((sec) => {
+        const tilesHtml = sec.items.map((item) => {
+          const rateNum = Number(state.chg?.rates?.[item.code]);
+          const isDown = Number.isFinite(rateNum) && rateNum < 0;
+          const rateText = formatRate(state.chg?.rates?.[item.code]);
+          const priceText = formatPrice(state.chg?.prices?.[item.code]);
+          const isWatched = lists.watch.includes(item.code);
+          const tvUrl = `https://jp.tradingview.com/chart/?symbol=TSE%3A${encodeURIComponent(item.code)}`;
+          const baseId = `${state.tab}-${item.code}`;
 
           return `
-            <section class="sector-card">
-              <div class="sector-head">
-                <span>${sec.name}</span>
-                <span class="sector-count">${sec.items.length} 銘柄</span>
+            <div class="tile ${isDown ? "down" : ""}" data-code="${item.code}" data-baseid="${baseId}">
+              <div class="tile-left">
+                <div>
+                  <div class="tile-top">
+                    <span class="code">${item.code}</span>
+                    <button type="button" class="star-btn ${isWatched ? "" : "off"}" data-star="${item.code}" title="監視切替">★</button>
+                    ${rateText ? `<span class="chg ${isDown ? "down" : "up"}">${rateText}</span>` : ""}
+                  </div>
+                  <div class="name">${item.name}</div>
+                  ${item.tag ? `<div class="meta">${item.tag}</div>` : ""}
+                </div>
+                <div class="tile-bottom">
+                  <span class="price">${priceText}</span>
+                  <div class="tile-actions">
+                    <a class="btn tv-btn" href="${tvUrl}" target="_blank" rel="noopener">TV分析</a>
+                    <button type="button" class="del-btn" data-del="${item.code}">削除</button>
+                  </div>
+                </div>
               </div>
-              <div class="tiles">${tilesHtml}</div>
-            </section>
+              <div class="tile-right">
+                <div class="pane-box pane-price" id="price-${baseId}"><span class="pane-tag">足+MA</span><div class="chart-fallback">読込中...</div></div>
+                <div class="pane-box pane-rsi"   id="rsi-${baseId}"><span class="pane-tag">RSI(14)</span></div>
+                <div class="pane-box pane-macd"  id="macd-${baseId}"><span class="pane-tag">MACD</span></div>
+              </div>
+            </div>
           `;
-        })
-        .join("");
+        }).join("");
+
+        return `<section class="sector-card"><div class="sector-head"><span>${sec.name}</span><span class="sector-count">${sec.items.length} 銘柄</span></div><div class="tiles">${tilesHtml}</div></section>`;
+      }).join("");
 
       container.querySelectorAll("[data-star]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const code = normCode(btn.dataset.star);
-          if (lists.watch.includes(code)) {
-            lists.watch = lists.watch.filter((x) => x !== code);
-          } else {
-            lists.watch.push(code);
-          }
+          lists.watch = lists.watch.includes(code) ? lists.watch.filter((x) => x !== code) : [...lists.watch, code];
           saveList(STORAGE_KEYS.watch, lists.watch);
           render();
         });
@@ -753,91 +638,121 @@
         });
       });
 
-      const itemsToDraw = visibleSectors.flatMap((s) => s.items);
-      itemsToDraw.forEach(async (item) => {
-        const box = document.getElementById(`chart-${state.tab}-${item.code}`);
-        if (!box) return;
-        const json = await fetchChartJSON(item.code, false);
-        const candles = json?.[state.tf];
-        if (!Array.isArray(candles) || candles.length === 0) {
-          box.innerHTML = `<div class="chart-fallback">チャート未生成<br>(TV分析へ)</div>`;
-          return;
-        }
-        drawMiniChart(box, candles, state.tf);
-      });
+      // 画面内に入ったタイルから順次描画（191銘柄タブでも固まりにくくする）
+      const tileEls = [...container.querySelectorAll(".tile")];
+      state.observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target;
+          if (el.dataset.drawn === "1") return;
+          el.dataset.drawn = "1";
+          state.observer.unobserve(el);
+          mountTileCharts(el.dataset.code, el.dataset.baseid, state.tf);
+        });
+      }, { rootMargin: "220px 0px" });
+      tileEls.forEach((el) => state.observer.observe(el));
     }
 
-    function drawMiniChart(container, candles, tf) {
-      container.innerHTML = "";
-      if (typeof LightweightCharts === "undefined") {
-        container.innerHTML = `<div class="chart-fallback">Chartライブラリ未読込</div>`;
-        return;
-      }
-
-      const width = Math.max(container.clientWidth || 240, 160);
-      const height = Math.max(container.clientHeight || 195, 160);
-
-      const chart = LightweightCharts.createChart(container, {
+    function baseChartOpts(width, height, showTimeScale = false) {
+      return {
         width,
         height,
-        layout: {
-          background: { color: "transparent" },
-          textColor: "#cbd5e1",
-          fontSize: 10,
-        },
+        layout: { background: { color: "transparent" }, textColor: "#cbd5e1", fontSize: 9 },
         grid: {
           vertLines: { color: "rgba(148, 163, 184, 0.08)" },
           horzLines: { color: "rgba(148, 163, 184, 0.08)" },
         },
-        rightPriceScale: {
-          borderVisible: false,
-          scaleMargins: { top: 0.08, bottom: 0.08 },
-        },
-        timeScale: {
-          visible: false,
-          borderVisible: false,
-        },
-        crosshair: {
-          mode: LightweightCharts.CrosshairMode.Magnet,
-        },
+        rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.12 } },
+        timeScale: { visible: showTimeScale, borderVisible: false },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Magnet },
         handleScroll: false,
         handleScale: false,
-      });
+      };
+    }
 
-      const candleSeries = chart.addCandlestickSeries({
-        upColor: "#22c55e",
-        downColor: "#ef4444",
-        borderUpColor: "#22c55e",
-        borderDownColor: "#ef4444",
-        wickUpColor: "#22c55e",
-        wickDownColor: "#ef4444",
+    async function mountTileCharts(code, baseId, tf) {
+      const priceEl = document.getElementById(`price-${baseId}`);
+      const rsiEl   = document.getElementById(`rsi-${baseId}`);
+      const macdEl  = document.getElementById(`macd-${baseId}`);
+      if (!priceEl || !rsiEl || !macdEl) return;
+
+      const json = await fetchChartJSON(code, false);
+      const candles = json?.[tf];
+      if (!Array.isArray(candles) || candles.length === 0) {
+        priceEl.innerHTML = `<span class="pane-tag">足+MA</span><div class="chart-fallback">チャート未生成<br>(TV分析へ)</div>`;
+        return;
+      }
+      if (typeof LightweightCharts === "undefined") {
+        priceEl.innerHTML = `<span class="pane-tag">足+MA</span><div class="chart-fallback">Chartライブラリ未読込</div>`;
+        return;
+      }
+
+      priceEl.innerHTML = `<span class="pane-tag">足+MA</span>`;
+      rsiEl.innerHTML   = `<span class="pane-tag">RSI(14)</span>`;
+      macdEl.innerHTML  = `<span class="pane-tag">MACD</span>`;
+
+      const w = Math.max(priceEl.clientWidth || 220, 140);
+      const hPrice = Math.max(priceEl.clientHeight || 156, 120);
+      const hRsi   = Math.max(rsiEl.clientHeight || 68, 56);
+      const hMacd  = Math.max(macdEl.clientHeight || 74, 60);
+
+      const priceChart = LightweightCharts.createChart(priceEl, baseChartOpts(w, hPrice, false));
+      const rsiChart   = LightweightCharts.createChart(rsiEl,   baseChartOpts(w, hRsi, false));
+      const macdChart  = LightweightCharts.createChart(macdEl,  baseChartOpts(w, hMacd, true));
+
+      const candleSeries = priceChart.addCandlestickSeries({
+        upColor: "#22c55e", downColor: "#ef4444",
+        borderUpColor: "#22c55e", borderDownColor: "#ef4444",
+        wickUpColor: "#22c55e", wickDownColor: "#ef4444",
       });
       candleSeries.setData(candles);
 
-      const maList = MA_CONFIG[tf] || [];
-      maList.forEach(({ period, color, width: lw }) => {
+      (MA_CONFIG[tf] || []).forEach(({ period, color, width: lw }) => {
         const sma = calcSMA(candles, period);
         if (!sma.length) return;
-        const line = chart.addLineSeries({
-          color,
-          lineWidth: lw,
-          priceLineVisible: false,
-          lastValueVisible: false,
-          crosshairMarkerVisible: false,
+        const line = priceChart.addLineSeries({
+          color, lineWidth: lw,
+          priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
         });
         line.setData(sma);
       });
 
-      chart.timeScale().fitContent();
-      state.charts.push(chart);
+      const rsiData = calcRSI(candles, 14);
+      const rsiSeries = rsiChart.addLineSeries({
+        color: "#e2e8f0", lineWidth: 1.2,
+        priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false,
+        autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
+      });
+      rsiSeries.setData(rsiData);
+      rsiSeries.createPriceLine({ price: 70, color: "rgba(248,113,113,0.45)", lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+      rsiSeries.createPriceLine({ price: 30, color: "rgba(74,222,128,0.45)", lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+
+      const macdObj = calcMACD(candles, 12, 26, 9);
+      const histSeries = macdChart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false });
+      histSeries.setData(macdObj.hist);
+      const macdLine = macdChart.addLineSeries({ color: "#38bdf8", lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false });
+      macdLine.setData(macdObj.macd);
+      const sigLine = macdChart.addLineSeries({ color: "#facc15", lineWidth: 1.1, priceLineVisible: false, lastValueVisible: false });
+      sigLine.setData(macdObj.signal);
+
+      const allCharts = [priceChart, rsiChart, macdChart];
+      let syncing = false;
+      allCharts.forEach((src) => {
+        src.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+          if (syncing || !range) return;
+          syncing = true;
+          allCharts.forEach((dst) => {
+            if (dst !== src) { try { dst.timeScale().setVisibleLogicalRange(range); } catch {} }
+          });
+          syncing = false;
+        });
+      });
+
+      allCharts.forEach((ch) => { ch.timeScale().fitContent(); state.charts.push(ch); });
     }
 
     function parseInputCodes() {
-      return document
-        .getElementById("searchInput")
-        .value.split(/[\s,、]+/)
-        .map(normCode)
-        .filter(Boolean);
+      return document.getElementById("searchInput").value.split(/[\s,、]+/).map(normCode).filter(Boolean);
     }
 
     function addCodesToList(listKey) {
@@ -876,35 +791,16 @@
       });
     });
 
-    document.getElementById("searchInput").addEventListener("input", (e) => {
-      state.query = e.target.value;
-      render();
-    });
-
+    document.getElementById("searchInput").addEventListener("input", (e) => { state.query = e.target.value; render(); });
     document.getElementById("addWatchBtn").addEventListener("click", () => addCodesToList("watch"));
     document.getElementById("addReg1Btn").addEventListener("click", () => addCodesToList("reg1"));
     document.getElementById("addReg2Btn").addEventListener("click", () => addCodesToList("reg2"));
     document.getElementById("addReg3Btn").addEventListener("click", () => addCodesToList("reg3"));
 
-    document.getElementById("resetReg1Btn").addEventListener("click", () => {
-      lists.reg1 = [];
-      saveList(STORAGE_KEYS.reg1, lists.reg1);
-      render();
-    });
-
-    document.getElementById("clearWatchBtn").addEventListener("click", () => {
-      lists.watch = [];
-      saveList(STORAGE_KEYS.watch, lists.watch);
-      render();
-    });
-
+    document.getElementById("resetReg1Btn").addEventListener("click", () => { lists.reg1 = []; saveList(STORAGE_KEYS.reg1, lists.reg1); render(); });
+    document.getElementById("clearWatchBtn").addEventListener("click", () => { lists.watch = []; saveList(STORAGE_KEYS.watch, lists.watch); render(); });
     document.getElementById("reloadBtn").addEventListener("click", () => loadData(true));
-    document.getElementById("resetFilterBtn").addEventListener("click", () => {
-      state.query = "";
-      state.subFilter = "すべて";
-      document.getElementById("searchInput").value = "";
-      render();
-    });
+    document.getElementById("resetFilterBtn").addEventListener("click", () => { state.query = ""; state.subFilter = "すべて"; document.getElementById("searchInput").value = ""; render(); });
 
     loadData(false);
   </script>

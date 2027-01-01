@@ -162,12 +162,12 @@
       .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
+    /* 縦積みタイル：上部に銘柄情報バー、その下に 足+MA / RSI / MACD を全幅配置 */
     .tile {
       display: flex;
-      flex-direction: row;
-      align-items: stretch;
+      flex-direction: column;
       gap: 8px;
-      padding: 8px;
+      padding: 10px;
       border-radius: 12px;
       background: linear-gradient(160deg, #164e34 0%, #103524 100%);
       border: 1px solid var(--tile-border);
@@ -179,39 +179,49 @@
       border-color: #8f3747;
     }
 
-    .tile-left {
-      flex: 0 0 118px;
-      max-width: 165px;
-      min-width: 104px;
+    .tile-header {
       display: flex;
-      flex-direction: column;
+      flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
       gap: 6px;
     }
 
-    .tile-top { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-    .code { font-weight: 800; font-size: 13px; letter-spacing: 0.02em; }
-    .star-btn { border: none; background: transparent; padding: 0 1px; font-size: 14px; line-height: 1; color: var(--gold); cursor: pointer; }
+    .tile-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .code { font-weight: 800; font-size: 14px; letter-spacing: 0.02em; }
+    .star-btn { border: none; background: transparent; padding: 0 1px; font-size: 15px; line-height: 1; color: var(--gold); cursor: pointer; }
     .star-btn.off { color: #64748b; }
-    .chg { font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .chg { font-size: 13px; font-weight: 800; white-space: nowrap; }
     .chg.up { color: var(--up); }
     .chg.down { color: var(--down); }
-    .name { font-size: 12px; font-weight: 700; line-height: 1.25; word-break: break-word; }
-    .meta { font-size: 10px; color: #cbd5e1; opacity: 0.85; }
+    .name { font-size: 13px; font-weight: 700; line-height: 1.25; }
+    .meta { font-size: 11px; color: #cbd5e1; opacity: 0.85; }
 
-    .tile-bottom { display: flex; flex-direction: column; gap: 5px; }
-    .price { font-size: 13px; font-weight: 800; white-space: nowrap; }
-    .tile-actions { display: flex; gap: 4px; flex-wrap: nowrap; }
-    .tile-actions a, .tile-actions button { padding: 4px 6px; font-size: 10px; border-radius: 6px; white-space: nowrap; flex: 1; }
+    .tile-actions-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .price { font-size: 14px; font-weight: 800; white-space: nowrap; }
+    .tile-actions { display: flex; gap: 4px; }
+    .tile-actions a, .tile-actions button { padding: 4px 8px; font-size: 11px; border-radius: 6px; white-space: nowrap; }
     .tile-actions .tv-btn { background: rgba(15, 118, 110, 0.55); border-color: #2dd4bf; color: #ccfbf1; }
     .tile-actions .del-btn { background: rgba(153, 27, 27, 0.65); border-color: #f87171; color: #fee2e2; }
 
-    .tile-right {
-      flex: 1 1 auto;
-      min-width: 0;
+    .tile-charts {
       display: flex;
       flex-direction: column;
       gap: 4px;
+      width: 100%;
     }
 
     .pane-box {
@@ -220,6 +230,7 @@
       background: rgba(6, 14, 12, 0.86);
       border: 1px solid rgba(255, 255, 255, 0.12);
       position: relative;
+      width: 100%;
     }
 
     .pane-tag {
@@ -236,15 +247,14 @@
       border-radius: 3px;
     }
 
-    .pane-price { height: 164px; }
-    .pane-rsi   { height: 72px; }
-    .pane-macd  { height: 78px; }
+    .pane-price { height: 210px; }
+    .pane-rsi   { height: 86px; }
+    .pane-macd  { height: 94px; }
 
     @media (min-width: 700px) {
-      .tile-left { flex: 0 0 165px; }
-      .pane-price { height: 186px; }
-      .pane-rsi   { height: 78px; }
-      .pane-macd  { height: 84px; }
+      .pane-price { height: 240px; }
+      .pane-rsi   { height: 96px; }
+      .pane-macd  { height: 104px; }
     }
 
     .chart-fallback {
@@ -304,7 +314,7 @@
     </div>
 
     <div class="note">
-      ※ チャート外の下段に RSI(14)＋SMA(14) と MACD(12,26,9) を常時同期表示します。気になる銘柄は「TV分析」からTradingViewへ遷移します。
+      ※ ロウソク足（MA）の真下に RSI(14)＋SMA(14) と MACD(12,26,9) を常時同期表示します。気になる銘柄は「TV分析」からTradingViewへ遷移します。
     </div>
 
     <div id="maLegend" class="legend-bar"></div>
@@ -610,17 +620,15 @@
 
           return `
             <div class="tile ${isDown ? "down" : ""}" data-code="${item.code}" data-baseid="${baseId}">
-              <div class="tile-left">
-                <div>
-                  <div class="tile-top">
-                    <span class="code">${item.code}</span>
-                    <button type="button" class="star-btn ${isWatched ? "" : "off"}" data-star="${item.code}" title="監視切替">★</button>
-                    ${rateText ? `<span class="chg ${isDown ? "down" : "up"}">${rateText}</span>` : ""}
-                  </div>
-                  <div class="name">${item.name}</div>
-                  ${item.tag ? `<div class="meta">${item.tag}</div>` : ""}
+              <div class="tile-header">
+                <div class="tile-top">
+                  <span class="code">${item.code}</span>
+                  <button type="button" class="star-btn ${isWatched ? "" : "off"}" data-star="${item.code}" title="監視切替">★</button>
+                  ${rateText ? `<span class="chg ${isDown ? "down" : "up"}">${rateText}</span>` : ""}
+                  <span class="name">${item.name}</span>
+                  ${item.tag ? `<span class="meta">${item.tag}</span>` : ""}
                 </div>
-                <div class="tile-bottom">
+                <div class="tile-actions-wrap">
                   <span class="price">${priceText}</span>
                   <div class="tile-actions">
                     <a class="btn tv-btn" href="${tvUrl}" target="_blank" rel="noopener">TV分析</a>
@@ -628,7 +636,7 @@
                   </div>
                 </div>
               </div>
-              <div class="tile-right">
+              <div class="tile-charts">
                 <div class="pane-box pane-price" id="price-${baseId}"><span class="pane-tag">足+MA</span><div class="chart-fallback">読込中...</div></div>
                 <div class="pane-box pane-rsi"   id="rsi-${baseId}"><span class="pane-tag">RSI(14) / SMA(14)</span></div>
                 <div class="pane-box pane-macd"  id="macd-${baseId}"><span class="pane-tag">MACD</span></div>
@@ -728,10 +736,10 @@
       rsiEl.innerHTML   = `<span class="pane-tag">RSI(14) / SMA(14)</span>`;
       macdEl.innerHTML  = `<span class="pane-tag">MACD</span>`;
 
-      const w = Math.max(priceEl.clientWidth || 220, 140);
-      const hPrice = Math.max(priceEl.clientHeight || 164, 120);
-      const hRsi   = Math.max(rsiEl.clientHeight || 72, 56);
-      const hMacd  = Math.max(macdEl.clientHeight || 78, 60);
+      const w = Math.max(priceEl.clientWidth || 300, 180);
+      const hPrice = Math.max(priceEl.clientHeight || 210, 140);
+      const hRsi   = Math.max(rsiEl.clientHeight || 86, 64);
+      const hMacd  = Math.max(macdEl.clientHeight || 94, 70);
 
       const priceChart = LightweightCharts.createChart(priceEl, baseChartOpts(w, hPrice, false));
       const rsiChart   = LightweightCharts.createChart(rsiEl,   baseChartOpts(w, hRsi, false));

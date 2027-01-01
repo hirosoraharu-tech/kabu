@@ -10,12 +10,10 @@
       --bg: #0b1120;
       --panel: #111827;
       --panel-2: #162235;
-      --tile-bg: #14432b;
       --tile-border: #246b47;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #3b82f6;
-      --danger: #991b1b;
       --danger-border: #dc2626;
       --gold: #facc15;
       --up: #4ade80;
@@ -28,14 +26,14 @@
 
     body {
       margin: 0;
-      padding: 12px;
+      padding: 10px;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
     }
 
     .app {
-      max-width: 1280px;
+      max-width: 1400px;
       margin: 0 auto;
     }
 
@@ -151,7 +149,7 @@
       font-size: 12px;
       color: var(--muted);
       line-height: 1.5;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .legend-bar {
@@ -176,9 +174,9 @@
     }
 
     .legend-swatch {
-      width: 12px;
-      height: 3px;
-      border-radius: 2px;
+      width: 14px;
+      height: 2px;
+      border-radius: 1px;
       display: inline-block;
     }
 
@@ -195,7 +193,7 @@
       background: var(--panel);
       border: 1px solid #1e293b;
       border-radius: 12px;
-      padding: 12px;
+      padding: 10px;
       margin-bottom: 12px;
     }
 
@@ -203,7 +201,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       font-weight: 700;
       font-size: 14px;
     }
@@ -214,25 +212,25 @@
       font-weight: 500;
     }
 
+    /* スマホ・タブレットは1列の大型横長タイル、広画面のみ2列 */
     .tiles {
       display: grid;
       grid-template-columns: 1fr;
       gap: 10px;
     }
 
-    @media (min-width: 900px) {
+    @media (min-width: 1200px) {
       .tiles {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
 
-    /* 左：銘柄情報・操作 ／ 右：ミニチャート */
     .tile {
       display: flex;
       flex-direction: row;
       align-items: stretch;
-      gap: 10px;
-      padding: 10px;
+      gap: 8px;
+      padding: 8px;
       border-radius: 12px;
       background: linear-gradient(160deg, #164e34 0%, #103524 100%);
       border: 1px solid var(--tile-border);
@@ -245,8 +243,9 @@
     }
 
     .tile-left {
-      flex: 0 0 43%;
-      min-width: 0;
+      flex: 0 0 32%;
+      max-width: 210px;
+      min-width: 118px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -256,21 +255,21 @@
     .tile-top {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       flex-wrap: wrap;
     }
 
     .code {
       font-weight: 800;
-      font-size: 14px;
+      font-size: 13px;
       letter-spacing: 0.02em;
     }
 
     .star-btn {
       border: none;
       background: transparent;
-      padding: 0 2px;
-      font-size: 15px;
+      padding: 0 1px;
+      font-size: 14px;
       line-height: 1;
       color: var(--gold);
       cursor: pointer;
@@ -281,7 +280,7 @@
     }
 
     .chg {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
       white-space: nowrap;
     }
@@ -290,25 +289,22 @@
     .chg.down { color: var(--down); }
 
     .name {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
-      line-height: 1.3;
+      line-height: 1.25;
       word-break: break-word;
     }
 
     .meta {
-      font-size: 11px;
+      font-size: 10px;
       color: #cbd5e1;
       opacity: 0.85;
     }
 
     .tile-bottom {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-wrap: nowrap;
-      margin-top: 2px;
+      flex-direction: column;
+      gap: 5px;
     }
 
     .price {
@@ -320,15 +316,16 @@
     .tile-actions {
       display: flex;
       gap: 4px;
-      flex-shrink: 0;
+      flex-wrap: nowrap;
     }
 
     .tile-actions a,
     .tile-actions button {
-      padding: 4px 7px;
-      font-size: 11px;
+      padding: 4px 6px;
+      font-size: 10px;
       border-radius: 6px;
       white-space: nowrap;
+      flex: 1;
     }
 
     .tile-actions .tv-btn {
@@ -344,14 +341,20 @@
     }
 
     .tile-right {
-      flex: 1 1 57%;
+      flex: 1 1 68%;
       min-width: 0;
-      height: 132px;
+      height: 195px;
       border-radius: 8px;
       overflow: hidden;
-      background: rgba(6, 14, 12, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(6, 14, 12, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       position: relative;
+    }
+
+    @media (min-width: 700px) {
+      .tile-right {
+        height: 215px;
+      }
     }
 
     .chart-fallback {
@@ -363,28 +366,6 @@
       text-align: center;
       font-size: 11px;
       color: #cbd5e1;
-    }
-
-    @media (max-width: 520px) {
-      .tile {
-        gap: 8px;
-        padding: 8px;
-      }
-      .tile-left {
-        flex: 0 0 44%;
-      }
-      .tile-right {
-        flex: 1 1 56%;
-        height: 124px;
-      }
-      .price {
-        font-size: 12px;
-      }
-      .tile-actions a,
-      .tile-actions button {
-        padding: 4px 5px;
-        font-size: 10px;
-      }
     }
   </style>
 </head>
@@ -449,24 +430,25 @@
       reg3: "kabu_reg3_v1",
     };
 
+    // 日足：写真（MultiInd）準拠の細線カラー / 週足・月足：赤・黄・青
     const MA_CONFIG = {
       "1d": [
-        { period: 5,   label: "5日",   color: "#facc15", width: 1.8 },
-        { period: 25,  label: "25日",  color: "#fb923c", width: 1.8 },
-        { period: 75,  label: "75日",  color: "#38bdf8", width: 1.8 },
-        { period: 50,  label: "50日",  color: "#c084fc", width: 1.1 },
-        { period: 100, label: "100日", color: "#f472b6", width: 1.1 },
-        { period: 200, label: "200日", color: "#e2e8f0", width: 1.2 },
+        { period: 5,   label: "5日(赤)",   color: "#ef4444", width: 1.2 },
+        { period: 25,  label: "25日(黄)",  color: "#facc15", width: 1.2 },
+        { period: 75,  label: "75日(水)",  color: "#06b6d4", width: 1.2 },
+        { period: 50,  label: "50日(緑)",  color: "#16a34a", width: 0.9 },
+        { period: 100, label: "100日(青)", color: "#2563eb", width: 0.9 },
+        { period: 200, label: "200日(紫)", color: "#9333ea", width: 0.9 },
       ],
       "1w": [
-        { period: 9,  label: "9週",  color: "#facc15", width: 1.8 },
-        { period: 13, label: "13週", color: "#fb923c", width: 1.8 },
-        { period: 26, label: "26週", color: "#38bdf8", width: 1.8 },
+        { period: 9,  label: "9週(赤)",  color: "#ef4444", width: 1.2 },
+        { period: 13, label: "13週(黄)", color: "#facc15", width: 1.2 },
+        { period: 26, label: "26週(青)", color: "#3b82f6", width: 1.2 },
       ],
       "1M": [
-        { period: 6,  label: "6月",  color: "#facc15", width: 1.8 },
-        { period: 12, label: "12月", color: "#fb923c", width: 1.8 },
-        { period: 24, label: "24月", color: "#38bdf8", width: 1.8 },
+        { period: 6,  label: "6月(赤)",  color: "#ef4444", width: 1.2 },
+        { period: 12, label: "12月(黄)", color: "#facc15", width: 1.2 },
+        { period: 24, label: "24月(青)", color: "#3b82f6", width: 1.2 },
       ],
     };
 
@@ -551,7 +533,7 @@
         list
           .map(
             (m) =>
-              `<span class="legend-item"><span class="legend-swatch" style="background:${m.color};"></span>${m.label}</span>`
+              `<span class="legend-item"><span class="legend-swatch" style="background:${m.color};height:${Math.max(1.5, m.width)}px;"></span>${m.label}</span>`
           )
           .join("");
     }
@@ -792,8 +774,8 @@
         return;
       }
 
-      const width = Math.max(container.clientWidth || 160, 120);
-      const height = Math.max(container.clientHeight || 120, 100);
+      const width = Math.max(container.clientWidth || 240, 160);
+      const height = Math.max(container.clientHeight || 195, 160);
 
       const chart = LightweightCharts.createChart(container, {
         width,
@@ -801,7 +783,7 @@
         layout: {
           background: { color: "transparent" },
           textColor: "#cbd5e1",
-          fontSize: 9,
+          fontSize: 10,
         },
         grid: {
           vertLines: { color: "rgba(148, 163, 184, 0.08)" },
@@ -809,7 +791,7 @@
         },
         rightPriceScale: {
           borderVisible: false,
-          scaleMargins: { top: 0.12, bottom: 0.12 },
+          scaleMargins: { top: 0.08, bottom: 0.08 },
         },
         timeScale: {
           visible: false,

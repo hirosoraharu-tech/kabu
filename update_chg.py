@@ -208,7 +208,7 @@ def export_charts_json(codes, out_dir="charts"):
                 }).dropna()
 
                 payload = {
-                    "1d": pack(sub, 120),
+                    "1d": pack(sub, 320),
                     "1w": pack(w_df, 104),
                     "1M": pack(m_df, 60),
                 }

@@ -162,7 +162,6 @@
       .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
-    /* 縦積みタイル：上部に銘柄情報バー、その下に 足+MA / RSI / MACD を全幅配置 */
     .tile {
       display: flex;
       flex-direction: column;
@@ -179,43 +178,104 @@
       border-color: #8f3747;
     }
 
+    /* 銘柄情報ヘッダー（2段構成：コード・銘柄名 と 株価・騰落率 をしっかり分離） */
     .tile-header {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
       gap: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     }
 
-    .tile-top {
+    .header-row {
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
       min-width: 0;
     }
 
-    .code { font-weight: 800; font-size: 14px; letter-spacing: 0.02em; }
-    .star-btn { border: none; background: transparent; padding: 0 1px; font-size: 15px; line-height: 1; color: var(--gold); cursor: pointer; }
-    .star-btn.off { color: #64748b; }
-    .chg { font-size: 13px; font-weight: 800; white-space: nowrap; }
-    .chg.up { color: var(--up); }
-    .chg.down { color: var(--down); }
-    .name { font-size: 13px; font-weight: 700; line-height: 1.25; }
-    .meta { font-size: 11px; color: #cbd5e1; opacity: 0.85; }
-
-    .tile-actions-wrap {
+    .title-group {
       display: flex;
       align-items: center;
       gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .code-badge {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      color: #93c5fd;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
       flex-shrink: 0;
     }
 
-    .price { font-size: 14px; font-weight: 800; white-space: nowrap; }
-    .tile-actions { display: flex; gap: 4px; }
+    .name {
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .star-btn {
+      border: none;
+      background: transparent;
+      padding: 0 2px;
+      font-size: 16px;
+      line-height: 1;
+      color: var(--gold);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .star-btn.off { color: #64748b; }
+
+    .meta {
+      font-size: 11px;
+      color: #cbd5e1;
+      opacity: 0.85;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .price-group {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .price {
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+
+    .chg {
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.28);
+    }
+    .chg.up { color: var(--up); }
+    .chg.down { color: var(--down); }
+
+    .tile-actions { display: flex; gap: 4px; flex-shrink: 0; }
     .tile-actions a, .tile-actions button { padding: 4px 8px; font-size: 11px; border-radius: 6px; white-space: nowrap; }
-    .tile-actions .tv-btn { background: rgba(15, 118, 110, 0.55); border-color: #2dd4bf; color: #ccfbf1; }
-    .tile-actions .del-btn { background: rgba(153, 27, 27, 0.65); border-color: #f87171; color: #fee2e2; }
+    .tile-actions .tv-btn { background: rgba(15, 118, 110, 0.6); border-color: #2dd4bf; color: #ccfbf1; }
+    .tile-actions .del-btn { background: rgba(153, 27, 27, 0.7); border-color: #f87171; color: #fee2e2; }
 
     .tile-charts {
       display: flex;
@@ -314,7 +374,7 @@
     </div>
 
     <div class="note">
-      ※ ロウソク足（MA）の真下に RSI(14)＋SMA(14) と MACD(12,26,9) を常時同期表示します。気になる銘柄は「TV分析」からTradingViewへ遷移します。
+      ※ ロウソク足（MA）の真下に RSI(14)＋SMA(14) と MACD(12,26,9) を右端揃えで同期表示します。気になる銘柄は「TV分析」からTradingViewへ遷移します。
     </div>
 
     <div id="maLegend" class="legend-bar"></div>
@@ -410,6 +470,13 @@
         });
       }
       return map;
+    }
+
+    // candles の全日付と 1:1 で揃えた配列（値がない先頭部分は { time } のみ）にして右端・縦ラインを完全一致させる
+    function alignToCandles(candles, series) {
+      const map = new Map();
+      (series || []).forEach((p) => map.set(p.time, p));
+      return candles.map((c) => map.get(c.time) || { time: c.time });
     }
 
     function calcSMA(candles, period) {
@@ -621,18 +688,22 @@
           return `
             <div class="tile ${isDown ? "down" : ""}" data-code="${item.code}" data-baseid="${baseId}">
               <div class="tile-header">
-                <div class="tile-top">
-                  <span class="code">${item.code}</span>
-                  <button type="button" class="star-btn ${isWatched ? "" : "off"}" data-star="${item.code}" title="監視切替">★</button>
-                  ${rateText ? `<span class="chg ${isDown ? "down" : "up"}">${rateText}</span>` : ""}
-                  <span class="name">${item.name}</span>
-                  ${item.tag ? `<span class="meta">${item.tag}</span>` : ""}
-                </div>
-                <div class="tile-actions-wrap">
-                  <span class="price">${priceText}</span>
+                <div class="header-row">
+                  <div class="title-group">
+                    <span class="code-badge">${item.code}</span>
+                    <span class="name">${item.name}</span>
+                    <button type="button" class="star-btn ${isWatched ? "" : "off"}" data-star="${item.code}" title="監視切替">★</button>
+                  </div>
                   <div class="tile-actions">
                     <a class="btn tv-btn" href="${tvUrl}" target="_blank" rel="noopener">TV分析</a>
                     <button type="button" class="del-btn" data-del="${item.code}">削除</button>
+                  </div>
+                </div>
+                <div class="header-row">
+                  <span class="meta">${item.tag || sec.name}</span>
+                  <div class="price-group">
+                    <span class="price">${priceText}</span>
+                    ${rateText ? `<span class="chg ${isDown ? "down" : "up"}">${rateText}</span>` : ""}
                   </div>
                 </div>
               </div>
@@ -759,7 +830,7 @@
           color, lineWidth: lw,
           priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
         });
-        line.setData(sma);
+        line.setData(alignToCandles(candles, sma));
       });
 
       const rsiData = calcRSI(candles, 14);
@@ -770,25 +841,25 @@
         priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false,
         autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
       });
-      rsiSeries.setData(rsiData);
+      rsiSeries.setData(alignToCandles(candles, rsiData));
 
       const rsiSmaSeries = rsiChart.addLineSeries({
         color: "#facc15", lineWidth: 1.1,
         priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
         autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
       });
-      rsiSmaSeries.setData(rsiSmaData);
+      rsiSmaSeries.setData(alignToCandles(candles, rsiSmaData));
 
       rsiSeries.createPriceLine({ price: 70, color: "rgba(248,113,113,0.45)", lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
       rsiSeries.createPriceLine({ price: 30, color: "rgba(74,222,128,0.45)", lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
 
       const macdObj = calcMACD(candles, 12, 26, 9);
       const histSeries = macdChart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false });
-      histSeries.setData(macdObj.hist);
+      histSeries.setData(alignToCandles(candles, macdObj.hist));
       const macdLine = macdChart.addLineSeries({ color: "#38bdf8", lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false });
-      macdLine.setData(macdObj.macd);
+      macdLine.setData(alignToCandles(candles, macdObj.macd));
       const sigLine = macdChart.addLineSeries({ color: "#facc15", lineWidth: 1.1, priceLineVisible: false, lastValueVisible: false });
-      sigLine.setData(macdObj.signal);
+      sigLine.setData(alignToCandles(candles, macdObj.signal));
 
       const allCharts = [priceChart, rsiChart, macdChart];
       allCharts.forEach((ch) => { ch.timeScale().fitContent(); state.charts.push(ch); });

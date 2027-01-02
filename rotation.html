@@ -22,13 +22,16 @@
     h1 { font-size: 1.1rem; margin: 0; }
     .sub { color: var(--muted); font-size: 0.78rem; }
     .header-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .nav-link {
+    .nav-link, .upd-btn {
       display: inline-flex; align-items: center; gap: 4px;
       padding: 6px 11px; border-radius: 9px;
       background: #162438; border: 1px solid #3b82f6;
       color: #bae6fd; text-decoration: none; font-size: 0.8rem; font-weight: 700;
+      cursor: pointer;
     }
-    .nav-link:hover { background: #1e3350; }
+    .nav-link:hover, .upd-btn:hover { background: #1e3350; }
+    .upd-btn.primary { background: #2563eb; border-color: #60a5fa; color: #fff; }
+    .upd-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .view-switch-row {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
@@ -164,6 +167,7 @@
     </div>
     <div class="header-right">
       <div class="sub" id="status-note">データ読込中...</div>
+      <button type="button" class="upd-btn primary" id="btn-update-rotation">更新</button>
       <a class="nav-link" href="./index.html">ヒートマップ (index.html)</a>
     </div>
   </header>
@@ -260,6 +264,7 @@ const TV_URLS = {
 };
 
 const WATCH_KEYS = ["watch_watchlist_codes", "watch1_codes", "watchlist1", "reg1_codes"];
+window.LIVE_QUOTE_ENDPOINT = window.LIVE_QUOTE_ENDPOINT || "";
 
 let currentMode = "n225", selectedSector = SECTORS[0].key, sectorView = "12", onlyWatch = false, expandAll = true, liveData = null;
 
@@ -436,12 +441,12 @@ function parseGroupsRoot(stocksJson) {
   return byMode;
 }
 
-async function tryLoadLiveJson() {
+async function tryLoadLiveJson(bust = false) {
   try {
-    const qs = `?t=${Date.now()}`;
+    const qs = bust ? `?t=${Date.now()}` : "";
     const [chgRes, stocksRes] = await Promise.all([
-      fetch(`./chg.json${qs}`, { cache: "no-store" }),
-      fetch(`./stocks.json${qs}`, { cache: "no-store" })
+      fetch(`./chg.json${qs}`, { cache: bust ? "reload" : "default" }),
+      fetch(`./stocks.json${qs}`, { cache: bust ? "reload" : "default" })
     ]);
     if (!chgRes.ok || !stocksRes.ok) throw new Error("fetch failed");
     const chgJson = await chgRes.json();
@@ -510,8 +515,9 @@ async function tryLoadLiveJson() {
 
     const byMode = parseGroupsRoot(stocksJson);
     liveData = { chgMap, priceMap, nameMap, sectorMap, stocksJson, byMode };
+    const suffix = bust ? ` / 再読込 ${new Date().toLocaleTimeString("ja-JP")}` : "";
     document.getElementById("status-note").textContent =
-      `連動中（監視:${getWatchCodes().length} / 225:${byMode.n225.length} / topix:${byMode.topix.length} / chg:${Object.keys(chgMap).length} / price:${Object.keys(priceMap).length}）`;
+      `連動中（監視:${getWatchCodes().length} / 225:${byMode.n225.length} / topix:${byMode.topix.length} / chg:${Object.keys(chgMap).length} / price:${Object.keys(priceMap).length}${suffix}）`;
   } catch {
     document.getElementById("status-note").textContent = "JSON未読込";
   }
@@ -754,6 +760,28 @@ function renderDetail() {
   )).join("");
 }
 
+async function updateRotationData() {
+  const btn = document.getElementById("btn-update-rotation");
+  if (btn) { btn.disabled = true; btn.textContent = "更新中..."; }
+  try {
+    await tryLoadLiveJson(true);
+    if (window.LIVE_QUOTE_ENDPOINT && liveData) {
+      const secObj = SECTORS.find(s => s.key === selectedSector) || SECTORS[0];
+      const targets = getSectorStocks(secObj, currentMode).slice(0, 30).map(r => r.code);
+      await Promise.allSettled(targets.map(async (code) => {
+        const res = await fetch(`${window.LIVE_QUOTE_ENDPOINT}${encodeURIComponent(code)}&t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const q = await res.json();
+        if (Number.isFinite(Number(q?.price))) liveData.priceMap[code] = Number(q.price);
+        if (Number.isFinite(Number(q?.changePct))) liveData.chgMap[code] = Number(q.changePct);
+      }));
+    }
+    renderAll();
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "更新"; }
+  }
+}
+
 function renderAll() { renderModes(); renderRing(); renderDetail(); }
 window.setMode = (k) => { currentMode = k; renderAll(); };
 window.selectSector = (k) => { selectedSector = k; renderAll(); };
@@ -762,7 +790,8 @@ window.toggleWatchFilter = () => { onlyWatch = !onlyWatch; renderAll(); };
 window.toggleExpand = () => { expandAll = !expandAll; renderAll(); };
 window.toggleWatch = toggleWatch;
 window.addEventListener("resize", renderRing);
-(async () => { renderSpokes(); await tryLoadLiveJson(); renderAll(); })();
+document.getElementById("btn-update-rotation").addEventListener("click", updateRotationData);
+(async () => { renderSpokes(); await tryLoadLiveJson(false); renderAll(); })();
 </script>
 </body>
 </html>

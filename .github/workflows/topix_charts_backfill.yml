@@ -15,6 +15,10 @@ on:
         description: "既存JSONをスキップする（1 or 0）"
         required: true
         default: "1"
+      only_missing:
+        description: "charts/*.json が無い銘柄だけ自動抽出して実行（1 or 0）"
+        required: true
+        default: "1"
       sleep_sec:
         description: "バッチ間の待機秒数"
         required: true
@@ -50,6 +54,50 @@ jobs:
           python -m pip install --upgrade pip
           pip install pandas yfinance
 
+      - name: Prepare missing TOPIX list if enabled
+        id: prep
+        run: |
+          python - <<'PY'
+          import os, pandas as pd
+
+          only_missing = os.environ.get("ONLY_MISSING", "0") == "1"
+          src_path = "topix.csv"
+          bak_path = "topix.csv.orig"
+
+          if not os.path.exists(src_path):
+              print("topix.csv not found; skipping missing filter.")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+                  fh.write("filtered=0\n")
+              raise SystemExit(0)
+
+          if not only_missing:
+              print("only_missing=0; using full topix.csv")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+                  fh.write("filtered=0\n")
+              raise SystemExit(0)
+
+          df = pd.read_csv(src_path, dtype=str).fillna("")
+          code_col = "code" if "code" in df.columns else df.columns[0]
+
+          missing_rows = []
+          for _, r in df.iterrows():
+              code = str(r.get(code_col, "")).replace(".T", "").replace(".t", "").strip().upper()
+              if not code:
+                  continue
+              if not os.path.exists(os.path.join("charts", f"{code}.json")):
+                  missing_rows.append(r)
+
+          os.replace(src_path, bak_path)
+          out_df = pd.DataFrame(missing_rows, columns=df.columns)
+          out_df.to_csv(src_path, index=False)
+
+          print(f"missing TOPIX count: {len(out_df)}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write("filtered=1\n")
+          PY
+        env:
+          ONLY_MISSING: "${{ inputs.only_missing }}"
+
       - name: Run update_chg.py for TOPIX charts
         env:
           SKIP_META_JSON: "1"
@@ -62,6 +110,13 @@ jobs:
         run: |
           python update_chg.py
 
+      - name: Restore original topix.csv
+        if: always()
+        run: |
+          if [ -f topix.csv.orig ]; then
+            mv -f topix.csv.orig topix.csv
+          fi
+
       - name: Commit and push charts JSON
         run: |
           git config user.name "github-actions[bot]"
@@ -70,7 +125,7 @@ jobs:
           if git diff --staged --quiet; then
             echo "No chart changes to commit."
           else
-            git commit -m "chore: backfill TOPIX charts (offset=${{ inputs.offset }}, limit=${{ inputs.limit }})"
+            git commit -m "chore: backfill TOPIX charts (missing=${{ inputs.only_missing }}, offset=${{ inputs.offset }}, limit=${{ inputs.limit }})"
             git pull --rebase origin "${{ github.ref_name }}"
             git push
           fi

@@ -84,6 +84,7 @@
 
     button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
     button.danger { background: rgba(153, 27, 27, 0.35); border-color: var(--danger-border); color: #fecaca; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
@@ -355,6 +356,7 @@
     .tile-actions { display: flex; gap: 4px; flex-shrink: 0; }
     .tile-actions a, .tile-actions button { padding: 4px 8px; font-size: 11px; border-radius: 6px; white-space: nowrap; }
     .tile-actions .tv-btn { background: rgba(15, 118, 110, 0.6); border-color: #2dd4bf; color: #ccfbf1; }
+    .tile-actions .upd-one-btn { background: rgba(37, 99, 235, 0.55); border-color: #60a5fa; color: #eff6ff; }
     .tile-actions .del-btn { background: rgba(153, 27, 27, 0.7); border-color: #f87171; color: #fee2e2; }
 
     .tile-charts { display: flex; flex-direction: column; gap: 4px; width: 100%; }
@@ -427,7 +429,9 @@
       </div>
       <div class="btn-row">
         <button id="scanNowBtn" type="button">現タブ一括判定</button>
+        <button id="updateAllBtn" class="active" type="button">更新</button>
         <button id="reloadBtn" type="button">再読込</button>
+        <a class="btn" href="./rotation.html">ローテーション</a>
         <button id="resetFilterBtn" type="button">絞り込みリセット</button>
       </div>
     </div>
@@ -532,6 +536,8 @@
   </div>
 
   <script>
+    window.LIVE_QUOTE_ENDPOINT = window.LIVE_QUOTE_ENDPOINT || "";
+
     const STORAGE_KEYS = {
       watch: "kabu_watch_v1",
       reg1: "kabu_reg1_v1",
@@ -964,9 +970,24 @@
         `<span class="legend-item" style="color:#38bdf8;">| MACD(12,26,9)</span>`;
     }
 
+    async function fetchLiveQuoteIfConfigured(code) {
+      const k = normCode(code);
+      if (!window.LIVE_QUOTE_ENDPOINT) return null;
+      try {
+        const sep = window.LIVE_QUOTE_ENDPOINT.includes("?") ? "&" : "?";
+        const res = await fetch(`${window.LIVE_QUOTE_ENDPOINT}${encodeURIComponent(k)}${sep}t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return null;
+        const q = await res.json();
+        if (Number.isFinite(Number(q?.price))) state.chg.prices[k] = Number(q.price);
+        if (Number.isFinite(Number(q?.changePct))) state.chg.rates[k] = Number(q.changePct);
+        return q;
+      } catch { return null; }
+    }
+
     async function fetchChartJSON(code, bust) {
       const k = normCode(code);
       if (!bust && state.chartCache.has(k)) return state.chartCache.get(k);
+      if (bust) await fetchLiveQuoteIfConfigured(k);
       const q = bust ? `?t=${Date.now()}` : "";
       try {
         const res = await fetch(`./charts/${k}.json${q}`, { cache: bust ? "reload" : "default" });
@@ -1103,6 +1124,7 @@
                   </div>
                   <div class="tile-actions">
                     <a class="btn tv-btn" href="${tvUrl}" target="_blank" rel="noopener">TV分析</a>
+                    <button type="button" class="upd-one-btn" data-upd="${item.code}">更新</button>
                     <button type="button" class="del-btn" data-del="${item.code}">削除</button>
                   </div>
                 </div>
@@ -1132,6 +1154,24 @@
           lists.watch = lists.watch.includes(code) ? lists.watch.filter((x) => x !== code) : [...lists.watch, code];
           saveList(STORAGE_KEYS.watch, lists.watch);
           safeRender();
+        });
+      });
+
+      container.querySelectorAll("[data-upd]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const code = normCode(btn.dataset.upd);
+          const tile = btn.closest(".tile");
+          const baseId = tile?.dataset?.baseid || `${state.tab}-${code}`;
+          btn.disabled = true;
+          btn.textContent = "更新中";
+          try {
+            await fetchChartJSON(code, true);
+            await mountTileCharts(code, baseId, state.tf);
+            showStatus(`${code} を再読込 (${new Date().toLocaleTimeString("ja-JP")})`);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "更新";
+          }
         });
       });
 
@@ -1355,7 +1395,8 @@
           state.screenJson = sj?.items && typeof sj.items === "object" ? sj.items : sj;
         } catch {}
       }
-      showStatus(state.chg?.updated_at || (state.stocks ? "JSON読込済" : "JSON未取得（監視表示中）"));
+      const suffix = bust ? ` / 再読込 ${new Date().toLocaleTimeString("ja-JP")}` : "";
+      showStatus((state.chg?.updated_at || (state.stocks ? "JSON読込済" : "JSON未取得（監視表示中）")) + suffix);
       if (bust) { state.chartCache.clear(); state.screenComputed.clear(); }
       safeRender();
     }
@@ -1398,6 +1439,26 @@
     window.addEventListener("unhandledrejection", (e) => showStatus("PROMISE: " + (e.reason?.message || e.reason || "error")));
 
     document.getElementById("scanNowBtn").addEventListener("click", () => scanCurrentTabCharts());
+
+    document.getElementById("updateAllBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("updateAllBtn");
+      btn.disabled = true;
+      btn.textContent = "更新中...";
+      try {
+        await loadData(true);
+        const visibleCodes = [...document.querySelectorAll("#content .tile")].map((el) => normCode(el.dataset.code)).filter(Boolean);
+        if (window.LIVE_QUOTE_ENDPOINT && visibleCodes.length) {
+          const targets = visibleCodes.slice(0, 30);
+          for (let i = 0; i < targets.length; i += 6) {
+            await Promise.allSettled(targets.slice(i, i + 6).map((c) => fetchLiveQuoteIfConfigured(c)));
+          }
+          safeRender();
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "更新";
+      }
+    });
 
     document.getElementById("toggleScreenBtn").addEventListener("click", () => {
       state.screenOpen = !state.screenOpen;

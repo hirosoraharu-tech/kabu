@@ -22,17 +22,17 @@ on:
       sleep_sec:
         description: "バッチ間の待機秒数"
         required: true
-        default: "0.2"
+        default: "0.5"
       chunk_size:
         description: "yfinance一括取得のチャンク数"
         required: true
-        default: "60"
+        default: "30"
 
 permissions:
   contents: write
 
 concurrency:
-  group: topix-charts-backfill
+  group: repo-main-writes
   cancel-in-progress: false
 
 jobs:
@@ -42,6 +42,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -124,8 +126,13 @@ jobs:
           git add charts/
           if git diff --staged --quiet; then
             echo "No chart changes to commit."
-          else
-            git commit -m "chore: backfill TOPIX charts (missing=${{ inputs.only_missing }}, offset=${{ inputs.offset }}, limit=${{ inputs.limit }})"
-            git pull --rebase origin "${{ github.ref_name }}"
-            git push
+            exit 0
           fi
+          git commit -m "chore: backfill TOPIX charts (missing=${{ inputs.only_missing }}, offset=${{ inputs.offset }}, limit=${{ inputs.limit }})"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main && git push origin HEAD:main && exit 0
+            git rebase --abort || true
+            sleep 5
+          done
+          exit 1

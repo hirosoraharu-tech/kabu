@@ -136,6 +136,8 @@ def fetch_rates_and_prices_batch(codes, chunk_size=100):
                     sub_ohlc = _extract_ohlc(df, t, len(tickers))
                     if sub_ohlc is None or sub_ohlc.empty:
                         continue
+                    sub_ohlc = sub_ohlc.sort_index()
+                    sub_ohlc = sub_ohlc[~sub_ohlc.index.duplicated(keep="last")]
                     sub = sub_ohlc["Close"].dropna()
                     if len(sub) >= 1:
                         last_c = float(sub.iloc[-1])
@@ -158,7 +160,7 @@ def fetch_rates_and_prices_batch(codes, chunk_size=100):
 def export_charts_json(codes, out_dir="charts"):
     os.makedirs(out_dir, exist_ok=True)
     unique_codes = sorted({norm_code(c) for c in codes if norm_code(c)})
-    chunk_size = 30
+    chunk_size = 15
     written = 0
     failed = 0
 
@@ -185,7 +187,11 @@ def export_charts_json(codes, out_dir="charts"):
                 sub = _extract_ohlc(df, t, len(tickers))
                 if sub is None or sub.empty:
                     failed += 1
+                    print(f"[WARN] {c}: empty ohlc")
                     continue
+
+                sub = sub.sort_index()
+                sub = sub[~sub.index.duplicated(keep="last")]
 
                 def pack(frame, limit):
                     rows = []
@@ -215,6 +221,9 @@ def export_charts_json(codes, out_dir="charts"):
                 if not payload["1d"]:
                     failed += 1
                     continue
+
+                if len(payload["1d"]) < 200:
+                    print(f"[WARN] {c}: 1d only {len(payload['1d'])} bars")
 
                 with open(os.path.join(out_dir, f"{c}.json"), "w", encoding="utf-8") as f:
                     json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))

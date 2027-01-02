@@ -169,20 +169,9 @@
       font-size: 12px;
     }
 
-    .ma-line-tag {
-      font-weight: 800;
-      color: #93c5fd;
-      min-width: 44px;
-    }
-
-    .ma-op {
-      font-weight: 800;
-      color: #facc15;
-    }
-
-    .ma-line-box.disabled {
-      opacity: 0.55;
-    }
+    .ma-line-tag { font-weight: 800; color: #93c5fd; min-width: 44px; }
+    .ma-op { font-weight: 800; color: #facc15; }
+    .ma-line-box.disabled { opacity: 0.55; }
 
     .chk-item {
       display: inline-flex;
@@ -294,13 +283,7 @@
       min-width: 0;
     }
 
-    .title-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-      flex: 1;
-    }
+    .title-group { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
 
     .code-badge {
       background: rgba(15, 23, 42, 0.78);
@@ -356,21 +339,8 @@
       text-overflow: ellipsis;
     }
 
-    .price-group {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .price {
-      font-size: 17px;
-      font-weight: 800;
-      color: #ffffff;
-      white-space: nowrap;
-      letter-spacing: 0.02em;
-    }
-
+    .price-group { display: flex; align-items: baseline; gap: 8px; flex-shrink: 0; }
+    .price { font-size: 17px; font-weight: 800; color: #ffffff; white-space: nowrap; }
     .chg {
       font-size: 13px;
       font-weight: 800;
@@ -576,36 +546,38 @@
       ],
     };
 
-    const DEFAULT_FILTERS = () => ({
-      includeUnloaded: true,
-      noLimitUp: false,
-      macdPreGc: false,
-      macdPostGc: false,
-      rsiPreGc: false,
-      rsiPostGc: false,
-      maPreGc: false,
-      d5Enable: false,
-      d5Lt25: true,
-      d5Lt50: true,
-      d5Lt75: true,
-      d5Lt100: true,
-      d5Lt200: true,
-      w9Enable: false,
-      w9Lt13: true,
-      w9Lt26: true,
-      m6Enable: false,
-      m6Lt12: true,
-      m6Lt24: true,
-    });
+    function createDefaultFilters() {
+      return {
+        includeUnloaded: true,
+        noLimitUp: false,
+        macdPreGc: false,
+        macdPostGc: false,
+        rsiPreGc: false,
+        rsiPostGc: false,
+        maPreGc: false,
+        d5Enable: false,
+        d5Lt25: true,
+        d5Lt50: true,
+        d5Lt75: true,
+        d5Lt100: true,
+        d5Lt200: true,
+        w9Enable: false,
+        w9Lt13: true,
+        w9Lt26: true,
+        m6Enable: false,
+        m6Lt12: true,
+        m6Lt24: true,
+      };
+    }
 
-    let state = {
+    const state = {
       tab: "watch",
       tf: "1M",
       subFilter: "すべて",
       query: "",
       screenOpen: false,
       screenLogic: "AND",
-      filters: DEFAULT_FILTERS(),
+      filters: createDefaultFilters(),
       stocks: null,
       chg: { rates: {}, prices: {}, updated_at: "" },
       screenJson: null,
@@ -617,26 +589,27 @@
 
     function showStatus(msg) {
       const el = document.getElementById("updatedAt");
-      if (el) el.textContent = msg;
+      if (el) el.textContent = String(msg || "");
     }
 
     function normCode(c) {
       return String(c || "").replace(/\.T$/i, "").trim().toUpperCase();
     }
 
-    function loadList(key, fallback = []) {
+    function loadList(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
-        const arr = raw ? JSON.parse(raw) : fallback;
-        return Array.isArray(arr) ? [...new Set(arr.map(normCode).filter(Boolean))] : fallback;
-      } catch { return fallback; }
+        if (!raw) return [...fallback];
+        const arr = JSON.parse(raw);
+        return Array.isArray(arr) ? [...new Set(arr.map(normCode).filter(Boolean))] : [...fallback];
+      } catch { return [...fallback]; }
     }
 
     function saveList(key, arr) {
       try { localStorage.setItem(key, JSON.stringify([...new Set(arr.map(normCode).filter(Boolean))])); } catch {}
     }
 
-    let lists = {
+    const lists = {
       watch: loadList(STORAGE_KEYS.watch, ["2160", "285A", "1928", "8035", "6857", "7011"]),
       reg1: loadList(STORAGE_KEYS.reg1, []),
       reg2: loadList(STORAGE_KEYS.reg2, []),
@@ -687,7 +660,8 @@
       return arr.length ? arr[arr.length - 1].value : null;
     }
 
-    function calcRSI(candles, period = 14) {
+    function calcRSI(candles, period) {
+      period = period || 14;
       if (!Array.isArray(candles) || candles.length <= period) return [];
       const closes = candles.map((c) => Number(c?.close));
       const out = [];
@@ -714,7 +688,8 @@
       return out;
     }
 
-    function calcRSISma(rsiSeries, period = 14) {
+    function calcRSISma(rsiSeries, period) {
+      period = period || 14;
       if (!Array.isArray(rsiSeries) || rsiSeries.length < period) return [];
       const pseudo = rsiSeries.map((p) => ({ time: p.time, close: p.value }));
       return calcSMA(pseudo, period);
@@ -735,7 +710,8 @@
       return out;
     }
 
-    function calcMACD(candles, fast = 12, slow = 26, signal = 9) {
+    function calcMACD(candles, fast, slow, signal) {
+      fast = fast || 12; slow = slow || 26; signal = signal || 9;
       if (!Array.isArray(candles) || candles.length < slow + signal) return { macd: [], signal: [], hist: [] };
       const closes = candles.map((c) => Number(c?.close));
       const emaFast = calcEMAArray(closes, fast);
@@ -919,11 +895,7 @@
 
       const entry = getScreenEntry(code);
       if (!activeKeys.length && !f.noLimitUp) return { ok: true, unloaded: false };
-
-      if (!entry) {
-        return { ok: Boolean(f.includeUnloaded), unloaded: true };
-      }
-
+      if (!entry) return { ok: Boolean(f.includeUnloaded), unloaded: true };
       if (f.noLimitUp && entry.no_limit_up === false) return { ok: false, unloaded: false };
       if (!activeKeys.length) return { ok: true, unloaded: false };
 
@@ -978,7 +950,7 @@
         `<span class="legend-item" style="color:#38bdf8;">| MACD(12,26,9)</span>`;
     }
 
-    async function fetchChartJSON(code, bust = false) {
+    async function fetchChartJSON(code, bust) {
       const k = normCode(code);
       if (!bust && state.chartCache.has(k)) return state.chartCache.get(k);
       const q = bust ? `?t=${Date.now()}` : "";
@@ -1062,7 +1034,7 @@
       if (!names.includes(state.subFilter)) state.subFilter = "すべて";
       bar.innerHTML = names.map((name) => `<button type="button" class="sub-btn ${state.subFilter === name ? "active" : ""}" data-sub="${encodeURIComponent(name)}">${name}</button>`).join("");
       bar.querySelectorAll(".sub-btn").forEach((btn) => {
-        btn.addEventListener("click", () => { state.subFilter = decodeURIComponent(btn.dataset.sub); render(); });
+        btn.addEventListener("click", () => { state.subFilter = decodeURIComponent(btn.dataset.sub); safeRender(); });
       });
     }
 
@@ -1145,7 +1117,7 @@
           const code = normCode(btn.dataset.star);
           lists.watch = lists.watch.includes(code) ? lists.watch.filter((x) => x !== code) : [...lists.watch, code];
           saveList(STORAGE_KEYS.watch, lists.watch);
-          render();
+          safeRender();
         });
       });
 
@@ -1155,13 +1127,13 @@
           if (["watch", "reg1", "reg2", "reg3"].includes(state.tab)) {
             lists[state.tab] = lists[state.tab].filter((x) => x !== code);
             saveList(STORAGE_KEYS[state.tab], lists[state.tab]);
-            render();
+            safeRender();
           }
         });
       });
 
       const tileEls = [...container.querySelectorAll(".tile")];
-      if (typeof IntersectionObserver === "undefined") {
+      if (typeof IntersectionObserver === "undefined" || typeof LightweightCharts === "undefined") {
         tileEls.forEach((el) => mountTileCharts(el.dataset.code, el.dataset.baseid, state.tf));
         return;
       }
@@ -1179,7 +1151,15 @@
       tileEls.forEach((el) => state.observer.observe(el));
     }
 
-    function baseChartOpts(width, height, showTimeScale = false) {
+    function safeRender() {
+      try { render(); } catch (e) {
+        showStatus("RENDER ERR: " + (e?.message || e));
+        const c = document.getElementById("content");
+        if (c) c.innerHTML = `<div class="sector-card">描画エラー: ${String(e?.message || e)}</div>`;
+      }
+    }
+
+    function baseChartOpts(width, height, showTimeScale) {
       return {
         width,
         height,
@@ -1195,7 +1175,7 @@
           scaleMargins: { top: 0.12, bottom: 0.12 },
         },
         timeScale: {
-          visible: showTimeScale,
+          visible: Boolean(showTimeScale),
           borderVisible: false,
           rightOffset: 2,
           fixLeftEdge: false,
@@ -1321,7 +1301,7 @@
         showStatus(`判定中... ${Math.min(i + batchSize, codes.length)} / ${codes.length}`);
       }
       showStatus(state.chg?.updated_at || `判定完了 (${codes.length}銘柄)`);
-      render();
+      safeRender();
     }
 
     function parseInputCodes() {
@@ -1333,10 +1313,10 @@
       if (!codes.length) return;
       lists[listKey] = [...new Set([...lists[listKey], ...codes])];
       saveList(STORAGE_KEYS[listKey], lists[listKey]);
-      render();
+      safeRender();
     }
 
-    async function loadData(bust = false) {
+    async function loadData(bust) {
       const q = bust ? `?t=${Date.now()}` : "";
       const [stocksRes, chgRes, screenRes] = await Promise.all([
         fetch(`./stocks.json${q}`, { cache: bust ? "reload" : "default" }).catch(() => null),
@@ -1353,7 +1333,7 @@
       }
       showStatus(state.chg?.updated_at || (state.stocks ? "JSON読込済" : "JSON未取得（監視表示中）"));
       if (bust) { state.chartCache.clear(); state.screenComputed.clear(); }
-      render();
+      safeRender();
     }
 
     const CHK_MAP = [
@@ -1380,13 +1360,14 @@
 
     function syncFilterCheckboxes() {
       CHK_MAP.forEach(([id, key]) => {
-        document.getElementById(id).checked = Boolean(state.filters[key]);
+        const el = document.getElementById(id);
+        if (el) el.checked = Boolean(state.filters[key]);
       });
-      document.getElementById("boxD5").classList.toggle("disabled", !state.filters.d5Enable);
-      document.getElementById("boxW9").classList.toggle("disabled", !state.filters.w9Enable);
-      document.getElementById("boxM6").classList.toggle("disabled", !state.filters.m6Enable);
-      document.getElementById("logicAndBtn").classList.toggle("active", state.screenLogic === "AND");
-      document.getElementById("logicOrBtn").classList.toggle("active", state.screenLogic === "OR");
+      document.getElementById("boxD5")?.classList.toggle("disabled", !state.filters.d5Enable);
+      document.getElementById("boxW9")?.classList.toggle("disabled", !state.filters.w9Enable);
+      document.getElementById("boxM6")?.classList.toggle("disabled", !state.filters.m6Enable);
+      document.getElementById("logicAndBtn")?.classList.toggle("active", state.screenLogic === "AND");
+      document.getElementById("logicOrBtn")?.classList.toggle("active", state.screenLogic === "OR");
     }
 
     window.addEventListener("error", (e) => showStatus("ERR: " + (e.message || "unknown")));
@@ -1404,29 +1385,57 @@
     });
 
     CHK_MAP.forEach(([id, key]) => {
-      document.getElementById(id).addEventListener("change", (e) => {
+      document.getElementById(id)?.addEventListener("change", (e) => {
         state.filters[key] = e.target.checked;
         syncFilterCheckboxes();
-        render();
+        safeRender();
       });
     });
 
-    document.getElementById("logicAndBtn").addEventListener("click", () => { state.screenLogic = "AND"; syncFilterCheckboxes(); render(); });
-    document.getElementById("logicOrBtn").addEventListener("click", () => { state.screenLogic = "OR"; syncFilterCheckboxes(); render(); });
+    document.getElementById("logicAndBtn").addEventListener("click", () => { state.screenLogic = "AND"; syncFilterCheckboxes(); safeRender(); });
+    document.getElementById("logicOrBtn").addEventListener("click", () => { state.screenLogic = "OR"; syncFilterCheckboxes(); safeRender(); });
     document.getElementById("clearScreenBtn").addEventListener("click", () => {
-      state.filters = DEFAULT_FILTERS();
+      state.filters = createDefaultFilters();
       syncFilterCheckboxes();
-      render();
+      safeRender();
     });
 
-    document.getElementById("tabWatch").addEventListener("click", () => { state.tab = "watch"; render(); });
-    document.getElementById("tabReg1").addEventListener("click", () => { state.tab = "reg1"; render(); });
-    document.getElementById("tabReg2").addEventListener("click", () => { state.tab = "reg2"; render(); });
-    document.getElementById("tabReg3").addEventListener("click", () => { state.tab = "reg3"; render(); });
-    document.getElementById("tabNk225").addEventListener("click", () => { state.tab = "nk225"; render(); });
-    document.getElementById("tabTopix").addEventListener("click", () => { state.tab = "topix"; render(); });
+    document.getElementById("tabWatch").addEventListener("click", () => { state.tab = "watch"; safeRender(); });
+    document.getElementById("tabReg1").addEventListener("click", () => { state.tab = "reg1"; safeRender(); });
+    document.getElementById("tabReg2").addEventListener("click", () => { state.tab = "reg2"; safeRender(); });
+    document.getElementById("tabReg3").addEventListener("click", () => { state.tab = "reg3"; safeRender(); });
+    document.getElementById("tabNk225").addEventListener("click", () => { state.tab = "nk225"; safeRender(); });
+    document.getElementById("tabTopix").addEventListener("click", () => { state.tab = "topix"; safeRender(); });
 
     document.querySelectorAll(".tf-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.tf = btn.dataset.tf;
-        document.querySelectorAll(".tf
+        document.querySelectorAll(".tf-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        safeRender();
+      });
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => { state.query = e.target.value; safeRender(); });
+    document.getElementById("addWatchBtn").addEventListener("click", () => addCodesToList("watch"));
+    document.getElementById("addReg1Btn").addEventListener("click", () => addCodesToList("reg1"));
+    document.getElementById("addReg2Btn").addEventListener("click", () => addCodesToList("reg2"));
+    document.getElementById("addReg3Btn").addEventListener("click", () => addCodesToList("reg3"));
+
+    document.getElementById("resetReg1Btn").addEventListener("click", () => { lists.reg1 = []; saveList(STORAGE_KEYS.reg1, lists.reg1); safeRender(); });
+    document.getElementById("clearWatchBtn").addEventListener("click", () => { lists.watch = []; saveList(STORAGE_KEYS.watch, lists.watch); safeRender(); });
+    document.getElementById("reloadBtn").addEventListener("click", () => loadData(true));
+    document.getElementById("resetFilterBtn").addEventListener("click", () => {
+      state.query = "";
+      state.subFilter = "すべて";
+      document.getElementById("searchInput").value = "";
+      state.filters = createDefaultFilters();
+      syncFilterCheckboxes();
+      safeRender();
+    });
+
+    syncFilterCheckboxes();
+    safeRender();
+    loadData(false).catch((err) => showStatus("LOAD ERR: " + (err?.message || err)));
+  </script>
+</body>
+</html>

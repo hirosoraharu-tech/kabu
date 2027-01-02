@@ -3,1463 +3,379 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>株タイルダッシュボード</title>
-  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <title>株ダッシュボード</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --panel: #111827;
-      --panel-2: #162235;
-      --tile-border: #246b47;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #3b82f6;
-      --danger-border: #dc2626;
-      --gold: #facc15;
-      --up: #4ade80;
-      --down: #f87171;
+      --bg: #0b111b;
+      --card: #121c2b;
+      --border: #25364d;
+      --text: #e6edf7;
+      --muted: #8fa3bf;
+      --accent: #2563eb;
+      --up: #16a34a;
+      --down: #dc2626;
     }
-
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
-      padding: 10px;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-
-    .app { max-width: 1400px; margin: 0 auto; }
-
     .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
-      padding: 10px 12px;
-      background: var(--panel);
-      border: 1px solid #1e293b;
-      border-radius: 10px;
+      padding: 10px 14px;
+      background: rgba(11, 17, 27, 0.94);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
     }
-
-    .status-group {
+    .topbar-left, .topbar-right {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
+    }
+    .status {
       font-size: 12px;
       color: var(--muted);
     }
-
-    .badge {
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #1d4ed8;
-      color: #fff;
-      font-weight: 700;
-      font-size: 11px;
-    }
-
-    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
-
-    button, a.btn {
-      appearance: none;
-      border: 1px solid #334155;
-      background: var(--panel-2);
+    button {
+      border: 1px solid var(--border);
+      background: #1b2a40;
       color: var(--text);
       border-radius: 8px;
-      padding: 7px 11px;
-      font-size: 12px;
+      padding: 7px 12px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      text-decoration: none;
-      white-space: nowrap;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
     }
-
-    button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button.danger { background: rgba(153, 27, 27, 0.35); border-color: var(--danger-border); color: #fecaca; }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
-
-    .controls-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
+    button:hover { background: #243854; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
     }
-
-    .tf-bar {
-      display: inline-flex;
-      background: var(--panel);
-      border: 1px solid #334155;
-      border-radius: 9px;
-      padding: 3px;
-      gap: 3px;
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 12px;
+      border-radius: 6px;
     }
-
-    .search-row { display: flex; gap: 8px; margin-bottom: 8px; }
-    .search-row input {
-      flex: 1;
-      min-width: 0;
-      padding: 9px 12px;
-      border-radius: 8px;
-      border: 1px solid #334155;
-      background: var(--panel);
-      color: var(--text);
-      font-size: 14px;
+    .btn-danger {
+      background: #3b171d;
+      border-color: #7f1d1d;
+      color: #fecaca;
     }
-
-    .note { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 8px; }
-
-    .screen-drawer {
-      display: none;
-      background: var(--panel);
-      border: 1px solid #334155;
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px;
-      margin-bottom: 10px;
     }
-    .screen-drawer.open { display: block; }
-
-    .screen-head {
+    .card-head {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid #1e293b;
-    }
-
-    .screen-title { font-size: 13px; font-weight: 800; color: #e2e8f0; }
-
-    .screen-group-title {
-      font-size: 11px;
-      font-weight: 700;
-      color: #93c5fd;
-      margin: 8px 0 5px;
-    }
-
-    .screen-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-      gap: 6px;
       margin-bottom: 8px;
     }
-
-    .ma-line-box {
+    .code-name {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: var(--panel-2);
-      border: 1px solid #26354d;
-      margin-bottom: 6px;
-      font-size: 12px;
-    }
-
-    .ma-line-tag { font-weight: 800; color: #93c5fd; min-width: 44px; }
-    .ma-op { font-weight: 800; color: #facc15; }
-    .ma-line-box.disabled { opacity: 0.55; }
-
-    .chk-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 8px;
-      border-radius: 7px;
-      background: rgba(15, 23, 42, 0.65);
-      border: 1px solid #26354d;
-      font-size: 12px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .screen-grid .chk-item { display: flex; padding: 6px 8px; }
-    .chk-item input { margin: 0; accent-color: var(--accent); }
-
-    .screen-footer {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid #1e293b;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .legend-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 12px;
-      margin-bottom: 10px;
-      background: var(--panel);
-      border: 1px solid #1e293b;
-      border-radius: 8px;
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    .legend-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-    .legend-swatch { width: 14px; height: 2px; border-radius: 1px; display: inline-block; }
-
-    .sub-filter-bar {
-      display: flex;
+      align-items: baseline;
       gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 12px;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    .sector-card {
-      background: var(--panel);
-      border: 1px solid #1e293b;
-      border-radius: 12px;
-      padding: 10px;
-      margin-bottom: 12px;
-    }
-
-    .sector-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-      font-weight: 700;
-      font-size: 14px;
-    }
-
-    .sector-count { color: var(--muted); font-size: 12px; font-weight: 500; }
-
-    .tiles { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    @media (min-width: 1280px) {
-      .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-
-    .tile {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 10px;
-      border-radius: 12px;
-      background: linear-gradient(160deg, #164e34 0%, #103524 100%);
-      border: 1px solid var(--tile-border);
       min-width: 0;
     }
-
-    .tile.down {
-      background: linear-gradient(160deg, #4b1d26 0%, #2d1117 100%);
-      border-color: #8f3747;
-    }
-
-    .tile-header {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding-bottom: 4px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .header-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .title-group { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
-
-    .code-badge {
-      background: rgba(15, 23, 42, 0.78);
-      border: 1px solid rgba(148, 163, 184, 0.4);
-      color: #93c5fd;
-      font-weight: 800;
-      font-size: 12px;
-      padding: 2px 6px;
-      border-radius: 5px;
-      letter-spacing: 0.03em;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
+    .code { font-weight: 700; font-size: 15px; }
     .name {
-      font-size: 14px;
-      font-weight: 800;
-      color: #f8fafc;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .sig-pill {
-      font-size: 10px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      color: #e2e8f0;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .star-btn {
-      border: none;
-      background: transparent;
-      padding: 0 2px;
-      font-size: 16px;
-      line-height: 1;
-      color: var(--gold);
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .star-btn.off { color: #64748b; }
-
-    .meta {
-      font-size: 11px;
-      color: #cbd5e1;
-      opacity: 0.85;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .price-group { display: flex; align-items: baseline; gap: 8px; flex-shrink: 0; }
-    .price { font-size: 17px; font-weight: 800; color: #ffffff; white-space: nowrap; }
-    .chg {
       font-size: 13px;
-      font-weight: 800;
+      color: var(--muted);
       white-space: nowrap;
-      padding: 1px 6px;
-      border-radius: 4px;
-      background: rgba(0, 0, 0, 0.28);
-    }
-    .chg.up { color: var(--up); }
-    .chg.down { color: var(--down); }
-
-    .tile-actions { display: flex; gap: 4px; flex-shrink: 0; }
-    .tile-actions a, .tile-actions button { padding: 4px 8px; font-size: 11px; border-radius: 6px; white-space: nowrap; }
-    .tile-actions .tv-btn { background: rgba(15, 118, 110, 0.6); border-color: #2dd4bf; color: #ccfbf1; }
-    .tile-actions .del-btn { background: rgba(153, 27, 27, 0.7); border-color: #f87171; color: #fee2e2; }
-
-    .tile-charts { display: flex; flex-direction: column; gap: 4px; width: 100%; }
-
-    .pane-box {
-      border-radius: 7px;
       overflow: hidden;
-      background: rgba(6, 14, 12, 0.86);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      position: relative;
-      width: 100%;
+      text-overflow: ellipsis;
     }
-
-    .pane-tag {
-      position: absolute;
-      top: 3px;
-      left: 6px;
-      z-index: 2;
-      font-size: 9px;
-      font-weight: 700;
-      color: rgba(226, 232, 240, 0.85);
-      pointer-events: none;
-      background: rgba(11, 17, 32, 0.72);
-      padding: 1px 5px;
-      border-radius: 3px;
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
-
-    .pane-info {
-      position: absolute;
-      top: 3px;
-      right: 66px;
-      z-index: 2;
-      font-size: 9px;
-      font-weight: 700;
-      color: #fde68a;
-      pointer-events: none;
-      background: rgba(11, 17, 32, 0.78);
-      padding: 1px 5px;
-      border-radius: 3px;
-    }
-
-    .pane-price { height: 210px; }
-    .pane-rsi   { height: 86px; }
-    .pane-macd  { height: 94px; }
-
-    @media (min-width: 700px) {
-      .pane-price { height: 240px; }
-      .pane-rsi   { height: 96px; }
-      .pane-macd  { height: 104px; }
-    }
-
-    .chart-fallback {
-      height: 100%;
+    .price { font-weight: 700; font-size: 14px; }
+    .chg-up { color: #4ade80; font-size: 13px; font-weight: 700; }
+    .chg-down { color: #f87171; font-size: 13px; font-weight: 700; }
+    .chart-box {
+      height: 170px;
+      border-radius: 8px;
+      background: #0b1512;
+      border: 1px solid #1e3a32;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 8px;
-      text-align: center;
-      font-size: 11px;
-      color: #cbd5e1;
+      padding: 6px;
+    }
+    canvas { width: 100%; height: 100%; }
+    .empty { color: var(--muted); font-size: 13px; text-align: center; }
+    .toast {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      z-index: 100;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
     }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="topbar">
-      <div class="status-group">
-        <span class="badge">JSON反映</span>
-        <span id="updatedAt">読込中...</span>
-      </div>
-      <div class="btn-row">
-        <button id="scanNowBtn" type="button">現タブ一括判定</button>
-        <button id="reloadBtn" type="button">再読込</button>
-        <button id="resetFilterBtn" type="button">絞り込みリセット</button>
-      </div>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btnRefreshAll" class="btn-primary" type="button">更新</button>
+      <a href="rotation.html"><button type="button">ローテーションへ</button></a>
+      <span id="updatedAt" class="status">最終更新: 未取得</span>
     </div>
-
-    <div class="grid-2">
-      <button id="tabWatch" class="active" type="button">監視銘柄 (0)</button>
-      <button id="tabReg1" type="button">登録1 (0)</button>
-      <button id="tabReg2" type="button">登録2 (0)</button>
-      <button id="tabReg3" type="button">登録3 (0)</button>
-      <button id="tabNk225" type="button">日経平均225</button>
-      <button id="tabTopix" type="button">TOPIX</button>
+    <div class="topbar-right">
+      <input id="codeInput" type="text" placeholder="コード追加 (例: 7203)" style="width:140px;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:#0d1522;color:var(--text);" />
+      <button id="btnAddCode" type="button">追加</button>
     </div>
+  </header>
 
-    <div class="controls-row">
-      <div class="tf-bar" role="group" aria-label="時間足切替">
-        <button class="tf-btn" data-tf="1d" type="button">日足</button>
-        <button class="tf-btn" data-tf="1w" type="button">週足</button>
-        <button class="tf-btn active" data-tf="1M" type="button">月足</button>
-      </div>
-      <button id="toggleScreenBtn" type="button">スクリーニング ▼</button>
-    </div>
+  <main class="container">
+    <div id="grid" class="grid"></div>
+  </main>
 
-    <section id="screenDrawer" class="screen-drawer" aria-label="スクリーニング条件">
-      <div class="screen-head">
-        <span class="screen-title">スクリーニング条件（通常ページ内で開閉）</span>
-        <div class="btn-row">
-          <button id="logicAndBtn" class="active" type="button">AND</button>
-          <button id="logicOrBtn" type="button">OR</button>
-          <button id="clearScreenBtn" type="button">条件クリア</button>
-        </div>
-      </div>
-
-      <div class="screen-group-title">基本・オシレーター（GC前 / GC後）</div>
-      <div class="screen-grid">
-        <label class="chk-item"><input type="checkbox" id="fltIncludeUnloaded" checked /> 未読込・判定待ちも残す</label>
-        <label class="chk-item"><input type="checkbox" id="fltNoLimitUp" /> 直近ストップ高を除外</label>
-        <label class="chk-item"><input type="checkbox" id="fltMacdPreGc" /> MACD GC前（接近・縮小中）</label>
-        <label class="chk-item"><input type="checkbox" id="fltMacdPostGc" /> MACD GC後（直近3本以内）</label>
-        <label class="chk-item"><input type="checkbox" id="fltRsiPreGc" /> RSI GC前（接近・縮小中）</label>
-        <label class="chk-item"><input type="checkbox" id="fltRsiPostGc" /> RSI GC後（直近3本以内）</label>
-        <label class="chk-item"><input type="checkbox" id="fltMaPreGc" /> MAまだGC前（5&lt;25&lt;75）</label>
-      </div>
-
-      <div class="screen-group-title">移動平均線 比較（左にチェックを入れると有効・右側は初期ONで不要を外す）</div>
-
-      <div class="ma-line-box" id="boxD5">
-        <span class="ma-line-tag">日足</span>
-        <label class="chk-item"><input type="checkbox" id="fltD5Enable" /> 5日</label>
-        <span class="ma-op">&lt;</span>
-        <label class="chk-item"><input type="checkbox" id="fltD5Lt25" checked /> 25日</label>
-        <label class="chk-item"><input type="checkbox" id="fltD5Lt50" checked /> 50日</label>
-        <label class="chk-item"><input type="checkbox" id="fltD5Lt75" checked /> 75日</label>
-        <label class="chk-item"><input type="checkbox" id="fltD5Lt100" checked /> 100日</label>
-        <label class="chk-item"><input type="checkbox" id="fltD5Lt200" checked /> 200日</label>
-      </div>
-
-      <div class="ma-line-box" id="boxW9">
-        <span class="ma-line-tag">週足</span>
-        <label class="chk-item"><input type="checkbox" id="fltW9Enable" /> 9週</label>
-        <span class="ma-op">&lt;</span>
-        <label class="chk-item"><input type="checkbox" id="fltW9Lt13" checked /> 13週</label>
-        <label class="chk-item"><input type="checkbox" id="fltW9Lt26" checked /> 26週</label>
-      </div>
-
-      <div class="ma-line-box" id="boxM6">
-        <span class="ma-line-tag">月足</span>
-        <label class="chk-item"><input type="checkbox" id="fltM6Enable" /> 6月</label>
-        <span class="ma-op">&lt;</span>
-        <label class="chk-item"><input type="checkbox" id="fltM6Lt12" checked /> 12月</label>
-        <label class="chk-item"><input type="checkbox" id="fltM6Lt24" checked /> 24月</label>
-      </div>
-
-      <div class="screen-footer">
-        <span id="screenSummary">条件未選択（全件表示）</span>
-        <span id="screenSourceNote">指標判定: 読込待ち</span>
-      </div>
-    </section>
-
-    <div class="search-row">
-      <input id="searchInput" type="text" placeholder="検索 or 複数コード一括入力（例: 2053 2226 2408）" />
-      <button id="addWatchBtn" class="active" type="button">監視へ追加</button>
-    </div>
-
-    <div class="grid-3">
-      <button id="addReg1Btn" type="button">登録1へ</button>
-      <button id="addReg2Btn" type="button">登録2へ</button>
-      <button id="addReg3Btn" type="button">登録3へ</button>
-    </div>
-
-    <div class="btn-row" style="margin-bottom: 8px;">
-      <button id="resetReg1Btn" class="danger" type="button">登録1をリセット</button>
-      <button id="clearWatchBtn" class="danger" type="button">監視銘柄を全削除</button>
-    </div>
-
-    <div class="note">
-      ※ 日足・週足・月足は左端（5日 / 9週 / 6月）にチェックを入れると、右でチェック残ししているMAとの比較が有効になります。
-    </div>
-
-    <div id="maLegend" class="legend-bar"></div>
-    <div id="subFilterBar" class="sub-filter-bar"></div>
-    <div id="content"></div>
-  </div>
+  <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEYS = {
-      watch: "kabu_watch_v1",
-      reg1: "kabu_reg1_v1",
-      reg2: "kabu_reg2_v1",
-      reg3: "kabu_reg3_v1",
-    };
+    // 任意: 自前プロキシ/Workerがある場合は設定 (例: "https://xxx.workers.dev/quote?code=")
+    window.LIVE_QUOTE_ENDPOINT = window.LIVE_QUOTE_ENDPOINT || "";
 
-    const MA_CONFIG = {
-      "1d": [
-        { period: 5,   label: "5日(赤)",   color: "#ef4444", width: 1.2 },
-        { period: 25,  label: "25日(黄)",  color: "#facc15", width: 1.2 },
-        { period: 75,  label: "75日(水)",  color: "#06b6d4", width: 1.2 },
-        { period: 50,  label: "50日(緑)",  color: "#16a34a", width: 0.9 },
-        { period: 100, label: "100日(青)", color: "#2563eb", width: 0.9 },
-        { period: 200, label: "200日(紫)", color: "#9333ea", width: 0.9 },
-      ],
-      "1w": [
-        { period: 9,  label: "9週(赤)",  color: "#ef4444", width: 1.2 },
-        { period: 13, label: "13週(黄)", color: "#facc15", width: 1.2 },
-        { period: 26, label: "26週(青)", color: "#3b82f6", width: 1.2 },
-      ],
-      "1M": [
-        { period: 6,  label: "6月(赤)",  color: "#ef4444", width: 1.2 },
-        { period: 12, label: "12月(黄)", color: "#facc15", width: 1.2 },
-        { period: 24, label: "24月(青)", color: "#3b82f6", width: 1.2 },
-      ],
-    };
+    const STORAGE_KEY = "kabu_watchlist_v1";
+    let watchlist = JSON.parse(localStorage.getItem(STORAGE_KEY) || '["2160","8035","7203","1301"]');
+    let ratesMap = {};
+    let pricesMap = {};
+    const chartsCache = new Map();
 
-    function createDefaultFilters() {
-      return {
-        includeUnloaded: true,
-        noLimitUp: false,
-        macdPreGc: false,
-        macdPostGc: false,
-        rsiPreGc: false,
-        rsiPostGc: false,
-        maPreGc: false,
-        d5Enable: false,
-        d5Lt25: true,
-        d5Lt50: true,
-        d5Lt75: true,
-        d5Lt100: true,
-        d5Lt200: true,
-        w9Enable: false,
-        w9Lt13: true,
-        w9Lt26: true,
-        m6Enable: false,
-        m6Lt12: true,
-        m6Lt24: true,
-      };
+    const normCode = (c) => String(c || "").replace(/\.T$/i, "").trim().toUpperCase();
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { el.style.display = "none"; }, 2600);
     }
 
-    const state = {
-      tab: "watch",
-      tf: "1M",
-      subFilter: "すべて",
-      query: "",
-      screenOpen: false,
-      screenLogic: "AND",
-      filters: createDefaultFilters(),
-      stocks: null,
-      chg: { rates: {}, prices: {}, updated_at: "" },
-      screenJson: null,
-      screenComputed: new Map(),
-      chartCache: new Map(),
-      charts: [],
-      observer: null,
-    };
-
-    function showStatus(msg) {
-      const el = document.getElementById("updatedAt");
-      if (el) el.textContent = String(msg || "");
+    async function fetchJsonNoCache(url) {
+      const sep = url.includes("?") ? "&" : "?";
+      const res = await fetch(`${url}${sep}t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
     }
 
-    function normCode(c) {
-      return String(c || "").replace(/\.T$/i, "").trim().toUpperCase();
-    }
-
-    function loadList(key, fallback) {
+    async function fetchMeta(forceLive = false) {
       try {
-        const raw = localStorage.getItem(key);
-        if (!raw) return [...fallback];
-        const arr = JSON.parse(raw);
-        return Array.isArray(arr) ? [...new Set(arr.map(normCode).filter(Boolean))] : [...fallback];
-      } catch { return [...fallback]; }
-    }
-
-    function saveList(key, arr) {
-      try { localStorage.setItem(key, JSON.stringify([...new Set(arr.map(normCode).filter(Boolean))])); } catch {}
-    }
-
-    const lists = {
-      watch: loadList(STORAGE_KEYS.watch, ["2160", "285A", "1928", "8035", "6857", "7011"]),
-      reg1: loadList(STORAGE_KEYS.reg1, []),
-      reg2: loadList(STORAGE_KEYS.reg2, []),
-      reg3: loadList(STORAGE_KEYS.reg3, []),
-    };
-
-    function buildCatalogMap() {
-      const map = new Map();
-      const groups = state.stocks?.groups;
-      if (groups && typeof groups === "object") {
-        Object.values(groups).forEach((g) => {
-          (g?.sectors || []).forEach((sec) => {
-            (sec?.items || []).forEach((entry) => {
-              const [code, name, tag] = Array.isArray(entry) ? entry : [entry?.code, entry?.name, entry?.tag];
-              const k = normCode(code);
-              if (k && !map.has(k)) {
-                map.set(k, { code: k, name: name || k, sector: sec?.name || "その他", tag: tag || "" });
-              }
-            });
-          });
-        });
-      }
-      return map;
-    }
-
-    function alignToCandles(candles, series) {
-      const map = new Map();
-      (series || []).forEach((p) => map.set(p.time, p));
-      return candles.map((c) => map.get(c.time) || { time: c.time });
-    }
-
-    function calcSMA(candles, period) {
-      if (!Array.isArray(candles) || candles.length < period) return [];
-      const out = [];
-      let sum = 0;
-      for (let i = 0; i < candles.length; i++) {
-        const c = Number(candles[i]?.close);
-        if (!Number.isFinite(c)) continue;
-        sum += c;
-        if (i >= period) sum -= Number(candles[i - period]?.close || 0);
-        if (i >= period - 1) out.push({ time: candles[i].time, value: Number((sum / period).toFixed(2)) });
-      }
-      return out;
-    }
-
-    function lastSMA(candles, period) {
-      const arr = calcSMA(candles, period);
-      return arr.length ? arr[arr.length - 1].value : null;
-    }
-
-    function calcRSI(candles, period) {
-      period = period || 14;
-      if (!Array.isArray(candles) || candles.length <= period) return [];
-      const closes = candles.map((c) => Number(c?.close));
-      const out = [];
-      let gainSum = 0, lossSum = 0;
-      for (let i = 1; i <= period; i++) {
-        const diff = closes[i] - closes[i - 1];
-        if (diff >= 0) gainSum += diff; else lossSum += -diff;
-      }
-      let avgGain = gainSum / period;
-      let avgLoss = lossSum / period;
-      const pushRsi = (idx) => {
-        const rsi = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
-        out.push({ time: candles[idx].time, value: Number(rsi.toFixed(2)) });
-      };
-      pushRsi(period);
-      for (let i = period + 1; i < closes.length; i++) {
-        const diff = closes[i] - closes[i - 1];
-        const gain = diff > 0 ? diff : 0;
-        const loss = diff < 0 ? -diff : 0;
-        avgGain = (avgGain * (period - 1) + gain) / period;
-        avgLoss = (avgLoss * (period - 1) + loss) / period;
-        pushRsi(i);
-      }
-      return out;
-    }
-
-    function calcRSISma(rsiSeries, period) {
-      period = period || 14;
-      if (!Array.isArray(rsiSeries) || rsiSeries.length < period) return [];
-      const pseudo = rsiSeries.map((p) => ({ time: p.time, close: p.value }));
-      return calcSMA(pseudo, period);
-    }
-
-    function calcEMAArray(values, period) {
-      if (values.length < period) return [];
-      const k = 2 / (period + 1);
-      const out = new Array(values.length).fill(null);
-      let sum = 0;
-      for (let i = 0; i < period; i++) sum += values[i];
-      let ema = sum / period;
-      out[period - 1] = ema;
-      for (let i = period; i < values.length; i++) {
-        ema = values[i] * k + ema * (1 - k);
-        out[i] = ema;
-      }
-      return out;
-    }
-
-    function calcMACD(candles, fast, slow, signal) {
-      fast = fast || 12; slow = slow || 26; signal = signal || 9;
-      if (!Array.isArray(candles) || candles.length < slow + signal) return { macd: [], signal: [], hist: [] };
-      const closes = candles.map((c) => Number(c?.close));
-      const emaFast = calcEMAArray(closes, fast);
-      const emaSlow = calcEMAArray(closes, slow);
-      const macdSeries = [];
-      const macdRaw = [];
-      for (let i = 0; i < closes.length; i++) {
-        if (emaFast[i] == null || emaSlow[i] == null) { macdRaw.push(null); continue; }
-        const v = emaFast[i] - emaSlow[i];
-        macdRaw.push(v);
-        macdSeries.push({ time: candles[i].time, value: Number(v.toFixed(2)) });
-      }
-      const start = macdRaw.findIndex((v) => v != null);
-      if (start < 0) return { macd: [], signal: [], hist: [] };
-      const valid = macdRaw.slice(start);
-      const sigRaw = calcEMAArray(valid, signal);
-      const signalSeries = [], histSeries = [];
-      for (let i = 0; i < valid.length; i++) {
-        if (sigRaw[i] == null) continue;
-        const t = candles[start + i].time;
-        const m = valid[i], s = sigRaw[i], h = m - s;
-        signalSeries.push({ time: t, value: Number(s.toFixed(2)) });
-        histSeries.push({
-          time: t,
-          value: Number(h.toFixed(2)),
-          color: h >= 0 ? "rgba(34, 197, 94, 0.72)" : "rgba(239, 68, 68, 0.72)",
-        });
-      }
-      return { macd: macdSeries, signal: signalSeries, hist: histSeries };
-    }
-
-    function lt(a, b) {
-      return a != null && b != null && Number.isFinite(a) && Number.isFinite(b) && a < b;
-    }
-
-    function computeScreenFromData(data) {
-      if (!data || typeof data !== "object") return null;
-      const d1 = Array.isArray(data["1d"]) ? data["1d"] : null;
-      const w1 = Array.isArray(data["1w"]) ? data["1w"] : null;
-      const m1 = Array.isArray(data["1M"]) ? data["1M"] : null;
-      const base = d1 || w1 || m1;
-      if (!base || base.length < 30) return null;
-
-      const closes = base.map((c) => Number(c?.close)).filter(Number.isFinite);
-      const last = closes.length - 1;
-      let limitUpRecent = false;
-      for (let i = Math.max(1, last - 2); i <= last; i++) {
-        if (closes[i - 1] > 0 && (closes[i] / closes[i - 1] - 1) >= 0.15) {
-          limitUpRecent = true;
-          break;
+        const chg = await fetchJsonNoCache("chg.json");
+        ratesMap = chg.rates || {};
+        pricesMap = chg.prices || {};
+        if (chg.updated_at) {
+          document.getElementById("updatedAt").textContent = `最終更新: ${chg.updated_at}`;
         }
-      }
+      } catch (_) {}
 
-      const d5 = d1 ? lastSMA(d1, 5) : null;
-      const d25 = d1 ? lastSMA(d1, 25) : null;
-      const d50 = d1 ? lastSMA(d1, 50) : null;
-      const d75 = d1 ? lastSMA(d1, 75) : null;
-      const d100 = d1 ? lastSMA(d1, 100) : null;
-      const d200 = d1 ? lastSMA(d1, 200) : null;
-
-      const w9 = w1 ? lastSMA(w1, 9) : null;
-      const w13 = w1 ? lastSMA(w1, 13) : null;
-      const w26 = w1 ? lastSMA(w1, 26) : null;
-
-      const m6 = m1 ? lastSMA(m1, 6) : null;
-      const m12 = m1 ? lastSMA(m1, 12) : null;
-      const m24 = m1 ? lastSMA(m1, 24) : null;
-
-      const rsi = calcRSI(base, 14);
-      const rsiSma = calcRSISma(rsi, 14);
-      const rsiMap = new Map(rsi.map((p) => [p.time, p.value]));
-      const rsiSmaMap = new Map(rsiSma.map((p) => [p.time, p.value]));
-      const rsiDiff = base.map((c) => {
-        const r = rsiMap.get(c.time), s = rsiSmaMap.get(c.time);
-        return (r == null || s == null) ? null : r - s;
-      });
-
-      const macdObj = calcMACD(base, 12, 26, 9);
-      const mMap = new Map(macdObj.macd.map((p) => [p.time, p.value]));
-      const sMap = new Map(macdObj.signal.map((p) => [p.time, p.value]));
-      const macdDiff = base.map((c) => {
-        const m = mMap.get(c.time), s = sMap.get(c.time);
-        return (m == null || s == null) ? null : m - s;
-      });
-
-      const isPreGc = (arr) => {
-        if (last < 2 || arr[last] == null || arr[last - 1] == null) return false;
-        return arr[last - 1] < 0 && arr[last] < 0 && arr[last] > arr[last - 1];
-      };
-      const isPostGcRecent = (arr) => {
-        for (let i = Math.max(1, last - 2); i <= last; i++) {
-          if (arr[i - 1] != null && arr[i] != null && arr[i - 1] <= 0 && arr[i] > 0) return true;
-        }
-        return false;
-      };
-
-      return {
-        no_limit_up: !limitUpRecent,
-        macd_pre_gc: isPreGc(macdDiff),
-        macd_post_gc: isPostGcRecent(macdDiff),
-        rsi_pre_gc: isPreGc(rsiDiff),
-        rsi_post_gc: isPostGcRecent(rsiDiff),
-        ma_pre_gc: lt(d5, d25) && lt(d25, d75),
-        d5_lt_25: lt(d5, d25),
-        d5_lt_50: lt(d5, d50),
-        d5_lt_75: lt(d5, d75),
-        d5_lt_100: lt(d5, d100),
-        d5_lt_200: lt(d5, d200),
-        w9_lt_13: lt(w9, w13),
-        w9_lt_26: lt(w9, w26),
-        m6_lt_12: lt(m6, m12),
-        m6_lt_24: lt(m6, m24),
-      };
-    }
-
-    function getScreenEntry(code) {
-      const k = normCode(code);
-      const fromJson = state.screenJson && state.screenJson[k] ? state.screenJson[k] : null;
-      const fromComp = state.screenComputed.has(k) ? state.screenComputed.get(k) : null;
-      if (fromJson && fromComp) return { ...fromComp, ...fromJson };
-      if (fromJson) return fromJson;
-      if (fromComp) return fromComp;
-      const cached = state.chartCache.get(k);
-      if (cached) {
-        const entry = computeScreenFromData(cached);
-        state.screenComputed.set(k, entry);
-        return entry;
-      }
-      return null;
-    }
-
-    function getActiveMaKeys() {
-      const f = state.filters;
-      const keys = [];
-      if (f.d5Enable) {
-        if (f.d5Lt25) keys.push("d5_lt_25");
-        if (f.d5Lt50) keys.push("d5_lt_50");
-        if (f.d5Lt75) keys.push("d5_lt_75");
-        if (f.d5Lt100) keys.push("d5_lt_100");
-        if (f.d5Lt200) keys.push("d5_lt_200");
-      }
-      if (f.w9Enable) {
-        if (f.w9Lt13) keys.push("w9_lt_13");
-        if (f.w9Lt26) keys.push("w9_lt_26");
-      }
-      if (f.m6Enable) {
-        if (f.m6Lt12) keys.push("m6_lt_12");
-        if (f.m6Lt24) keys.push("m6_lt_24");
-      }
-      return keys;
-    }
-
-    function getSignalLabel(code) {
-      const e = getScreenEntry(code);
-      if (!e) return "未読込";
-      const tags = [];
-      if (e.macd_pre_gc) tags.push("MACD前");
-      if (e.macd_post_gc) tags.push("MACD後");
-      if (e.rsi_pre_gc) tags.push("RSI前");
-      if (e.rsi_post_gc) tags.push("RSI後");
-      if (e.w9_lt_13 && e.w9_lt_26) tags.push("週9<13&26");
-      else if (e.w9_lt_13) tags.push("週9<13");
-      else if (e.w9_lt_26) tags.push("週9<26");
-      if (e.m6_lt_12 && e.m6_lt_24) tags.push("月6<12&24");
-      else if (e.m6_lt_12) tags.push("月6<12");
-      else if (e.m6_lt_24) tags.push("月6<24");
-      if (e.no_limit_up === false) tags.push("急騰");
-      return tags.length ? tags.slice(0, 3).join("·") : "該当なし";
-    }
-
-    function matchesScreen(code) {
-      const f = state.filters;
-      const activeKeys = [
-        f.macdPreGc ? "macd_pre_gc" : null,
-        f.macdPostGc ? "macd_post_gc" : null,
-        f.rsiPreGc ? "rsi_pre_gc" : null,
-        f.rsiPostGc ? "rsi_post_gc" : null,
-        f.maPreGc ? "ma_pre_gc" : null,
-        ...getActiveMaKeys(),
-      ].filter(Boolean);
-
-      const entry = getScreenEntry(code);
-      if (!activeKeys.length && !f.noLimitUp) return { ok: true, unloaded: false };
-      if (!entry) return { ok: Boolean(f.includeUnloaded), unloaded: true };
-      if (f.noLimitUp && entry.no_limit_up === false) return { ok: false, unloaded: false };
-      if (!activeKeys.length) return { ok: true, unloaded: false };
-
-      const ok = state.screenLogic === "AND"
-        ? activeKeys.every((key) => Boolean(entry[key]))
-        : activeKeys.some((key) => Boolean(entry[key]));
-      return { ok, unloaded: false };
-    }
-
-    function updateScreenSummary(matchedCount, unloadedCount, totalCount) {
-      const f = state.filters;
-      const labels = [];
-      if (f.noLimitUp) labels.push("急騰除外");
-      if (f.macdPreGc) labels.push("MACD前");
-      if (f.macdPostGc) labels.push("MACD後");
-      if (f.rsiPreGc) labels.push("RSI前");
-      if (f.rsiPostGc) labels.push("RSI後");
-      if (f.maPreGc) labels.push("MA前");
-      if (f.d5Enable) {
-        const d = [f.d5Lt25 && "25", f.d5Lt50 && "50", f.d5Lt75 && "75", f.d5Lt100 && "100", f.d5Lt200 && "200"].filter(Boolean);
-        if (d.length) labels.push(`日5<${d.join(",")}`);
-      }
-      if (f.w9Enable) {
-        const w = [f.w9Lt13 && "13", f.w9Lt26 && "26"].filter(Boolean);
-        if (w.length) labels.push(`週9<${w.join(",")}`);
-      }
-      if (f.m6Enable) {
-        const m = [f.m6Lt12 && "12", f.m6Lt24 && "24"].filter(Boolean);
-        if (m.length) labels.push(`月6<${m.join(",")}`);
-      }
-
-      const sumEl = document.getElementById("screenSummary");
-      if (sumEl) {
-        sumEl.textContent = labels.length
-          ? `[${state.screenLogic}] ${labels.join(" / ")} → ${matchedCount} / ${totalCount}（未読込 ${unloadedCount}）`
-          : `条件未選択 → ${matchedCount} / ${totalCount}（未読込 ${unloadedCount}）`;
-      }
-      const noteEl = document.getElementById("screenSourceNote");
-      if (noteEl) {
-        noteEl.textContent = state.screenJson ? "指標判定: screen.json + charts" : "指標判定: charts 自動計算";
+      if (forceLive && window.LIVE_QUOTE_ENDPOINT) {
+        await Promise.allSettled(watchlist.map(async (code) => {
+          const r = await fetchJsonNoCache(`${window.LIVE_QUOTE_ENDPOINT}${encodeURIComponent(code)}`);
+          if (typeof r.price === "number") pricesMap[code] = r.price;
+          if (typeof r.changePct === "number") ratesMap[code] = r.changePct;
+        }));
+        document.getElementById("updatedAt").textContent = `最終更新: ${new Date().toLocaleTimeString("ja-JP")} (ライブ)`;
       }
     }
 
-    function renderLegend() {
-      const el = document.getElementById("maLegend");
-      const list = MA_CONFIG[state.tf] || [];
-      el.innerHTML =
-        `<span style="font-weight:700;color:#e2e8f0;">MA:</span>` +
-        list.map((m) => `<span class="legend-item"><span class="legend-swatch" style="background:${m.color};height:${Math.max(1.5, m.width)}px;"></span>${m.label}</span>`).join("") +
-        `<span class="legend-item" style="margin-left:6px;color:#e2e8f0;">| RSI(14)</span>` +
-        `<span class="legend-item" style="color:#facc15;">RSI-SMA(14)</span>` +
-        `<span class="legend-item" style="color:#38bdf8;">| MACD(12,26,9)</span>`;
-    }
-
-    async function fetchChartJSON(code, bust) {
-      const k = normCode(code);
-      if (!bust && state.chartCache.has(k)) return state.chartCache.get(k);
-      const q = bust ? `?t=${Date.now()}` : "";
+    async function fetchChart(code, forceLive = false) {
+      const c = normCode(code);
+      if (forceLive && window.LIVE_QUOTE_ENDPOINT) {
+        try {
+          const live = await fetchJsonNoCache(`${window.LIVE_QUOTE_ENDPOINT}${encodeURIComponent(c)}`);
+          if (live && Array.isArray(live["1d"]) && live["1d"].length) {
+            chartsCache.set(c, live);
+            if (typeof live.price === "number") pricesMap[c] = live.price;
+            if (typeof live.changePct === "number") ratesMap[c] = live.changePct;
+            return live;
+          }
+        } catch (_) {}
+      }
       try {
-        const res = await fetch(`./charts/${k}.json${q}`, { cache: bust ? "reload" : "default" });
-        if (!res.ok) { state.chartCache.set(k, null); return null; }
-        const data = await res.json();
-        state.chartCache.set(k, data);
-        state.screenComputed.set(k, computeScreenFromData(data));
+        const data = await fetchJsonNoCache(`charts/${c}.json`);
+        chartsCache.set(c, data);
         return data;
-      } catch { state.chartCache.set(k, null); return null; }
-    }
-
-    function destroyCharts() {
-      if (state.observer) { state.observer.disconnect(); state.observer = null; }
-      state.charts.forEach((ch) => { try { ch.remove(); } catch {} });
-      state.charts = [];
-    }
-
-    function updateTabCounts() {
-      document.getElementById("tabWatch").textContent = `監視銘柄 (${lists.watch.length})`;
-      document.getElementById("tabReg1").textContent = `登録1 (${lists.reg1.length})`;
-      document.getElementById("tabReg2").textContent = `登録2 (${lists.reg2.length})`;
-      document.getElementById("tabReg3").textContent = `登録3 (${lists.reg3.length})`;
-      const tabMap = { watch: "tabWatch", reg1: "tabReg1", reg2: "tabReg2", reg3: "tabReg3", nk225: "tabNk225", topix: "tabTopix" };
-      Object.entries(tabMap).forEach(([k, id]) => document.getElementById(id).classList.toggle("active", state.tab === k));
-    }
-
-    function getCurrentSectors(catalog) {
-      const q = state.query.trim().toLowerCase();
-      const matchQuery = (item) => !q || [item.code, item.name, item.sector, item.tag].some((v) => String(v || "").toLowerCase().includes(q));
-
-      let totalCount = 0;
-      let matchedCount = 0;
-      let unloadedCount = 0;
-      let sectors = [];
-
-      if (["watch", "reg1", "reg2", "reg3"].includes(state.tab)) {
-        const bucket = new Map();
-        (lists[state.tab] || []).forEach((code) => {
-          const info = catalog.get(code) || { code, name: code, sector: "未分類", tag: "" };
-          if (!matchQuery(info)) return;
-          totalCount++;
-          const res = matchesScreen(info.code);
-          if (res.unloaded) unloadedCount++;
-          if (!res.ok) return;
-          matchedCount++;
-          if (!bucket.has(info.sector)) bucket.set(info.sector, []);
-          bucket.get(info.sector).push(info);
-        });
-        sectors = [...bucket.entries()].map(([name, items]) => ({ name, items }));
-      } else {
-        const groupKey = state.tab === "nk225" ? "nikkei225" : "topix";
-        sectors = (state.stocks?.groups?.[groupKey]?.sectors || [])
-          .map((sec) => {
-            const items = (sec?.items || [])
-              .map((entry) => {
-                const [code, name, tag] = Array.isArray(entry) ? entry : [entry?.code, entry?.name, entry?.tag];
-                return { code: normCode(code), name: name || normCode(code), sector: sec?.name || "その他", tag: tag || "" };
-              })
-              .filter((item) => item.code && matchQuery(item));
-            totalCount += items.length;
-            const filtered = items.filter((item) => {
-              const res = matchesScreen(item.code);
-              if (res.unloaded) unloadedCount++;
-              return res.ok;
-            });
-            matchedCount += filtered.length;
-            return { name: sec?.name || "その他", items: filtered };
-          })
-          .filter((s) => s.items.length > 0);
+      } catch (_) {
+        return chartsCache.get(c) || null;
       }
-
-      updateScreenSummary(matchedCount, unloadedCount, totalCount);
-      return sectors;
     }
 
-    function renderSubFilter(sectors) {
-      const bar = document.getElementById("subFilterBar");
-      const names = ["すべて", ...sectors.map((s) => s.name)];
-      if (!names.includes(state.subFilter)) state.subFilter = "すべて";
-      bar.innerHTML = names.map((name) => `<button type="button" class="sub-btn ${state.subFilter === name ? "active" : ""}" data-sub="${encodeURIComponent(name)}">${name}</button>`).join("");
-      bar.querySelectorAll(".sub-btn").forEach((btn) => {
-        btn.addEventListener("click", () => { state.subFilter = decodeURIComponent(btn.dataset.sub); safeRender(); });
+    function drawMiniChart(canvas, data) {
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth || 300;
+      const h = canvas.clientHeight || 150;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const bars = (data && data["1d"]) || [];
+      if (bars.length < 2) return;
+
+      const closes = bars.map(b => Number(b.close)).filter(Number.isFinite);
+      const min = Math.min(...closes);
+      const max = Math.max(...closes);
+      const span = max - min || 1;
+
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      closes.forEach((v, i) => {
+        const x = (i / (closes.length - 1)) * (w - 8) + 4;
+        const y = h - (((v - min) / span) * (h - 14) + 7);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       });
-    }
+      ctx.stroke();
 
-    function formatPrice(val) {
-      if (val === undefined || val === null || val === "") return "—";
-      const n = Number(val);
-      return Number.isFinite(n) ? `${n.toLocaleString("ja-JP")}円` : String(val);
-    }
-
-    function formatRate(val) {
-      if (val === undefined || val === null || val === "") return "";
-      const n = Number(val);
-      return Number.isFinite(n) ? `${n >= 0 ? "+" : ""}${n.toFixed(2)}%` : "";
+      if (closes.length >= 200) {
+        const ma200 = closes.slice(-200).reduce((a, b) => a + b, 0) / 200;
+        const y200 = h - (((ma200 - min) / span) * (h - 14) + 7);
+        ctx.strokeStyle = "#c084fc";
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(4, y200);
+        ctx.lineTo(w - 4, y200);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
     }
 
     function render() {
-      destroyCharts();
-      updateTabCounts();
-      renderLegend();
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
 
-      const catalog = buildCatalogMap();
-      const allSectors = getCurrentSectors(catalog);
-      renderSubFilter(allSectors);
+      watchlist.forEach((rawCode) => {
+        const code = normCode(rawCode);
+        const price = pricesMap[code];
+        const pct = ratesMap[code];
+        const chart = chartsCache.get(code);
+        const barsCount = chart && Array.isArray(chart["1d"]) ? chart["1d"].length : 0;
 
-      const visibleSectors = state.subFilter === "すべて" ? allSectors : allSectors.filter((s) => s.name === state.subFilter);
-      const container = document.getElementById("content");
-      if (!visibleSectors.length) {
-        container.innerHTML = `<div class="sector-card">条件に一致する銘柄がありません。「現タブ一括判定」または「未読込・判定待ちも残す」をお試しください。</div>`;
-        return;
-      }
+        const card = document.createElement("section");
+        card.className = "card";
 
-      container.innerHTML = visibleSectors.map((sec) => {
-        const tilesHtml = sec.items.map((item) => {
-          const rateNum = Number(state.chg?.rates?.[item.code]);
-          const isDown = Number.isFinite(rateNum) && rateNum < 0;
-          const rateText = formatRate(state.chg?.rates?.[item.code]);
-          const priceText = formatPrice(state.chg?.prices?.[item.code]);
-          const isWatched = lists.watch.includes(item.code);
-          const tvUrl = `https://jp.tradingview.com/chart/?symbol=TSE%3A${encodeURIComponent(item.code)}`;
-          const baseId = `${state.tab}-${item.code}`;
-          const sigText = getSignalLabel(item.code);
+        const pctText = typeof pct === "number" ? `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%` : "--%";
+        const pctClass = typeof pct === "number" && pct < 0 ? "chg-down" : "chg-up";
+        const priceText = typeof price === "number" ? `${price.toLocaleString("ja-JP")}円` : "--円";
 
-          return `
-            <div class="tile ${isDown ? "down" : ""}" data-code="${item.code}" data-baseid="${baseId}">
-              <div class="tile-header">
-                <div class="header-row">
-                  <div class="title-group">
-                    <span class="code-badge">${item.code}</span>
-                    <span class="name">${item.name}</span>
-                    <span class="sig-pill">${sigText}</span>
-                    <button type="button" class="star-btn ${isWatched ? "" : "off"}" data-star="${item.code}" title="監視切替">★</button>
-                  </div>
-                  <div class="tile-actions">
-                    <a class="btn tv-btn" href="${tvUrl}" target="_blank" rel="noopener">TV分析</a>
-                    <button type="button" class="del-btn" data-del="${item.code}">削除</button>
-                  </div>
-                </div>
-                <div class="header-row">
-                  <span class="meta">${item.tag || sec.name}</span>
-                  <div class="price-group">
-                    <span class="price">${priceText}</span>
-                    ${rateText ? `<span class="chg ${isDown ? "down" : "up"}">${rateText}</span>` : ""}
-                  </div>
-                </div>
-              </div>
-              <div class="tile-charts">
-                <div class="pane-box pane-price" id="price-${baseId}"><span class="pane-tag">足+MA</span><div class="chart-fallback">読込中...</div></div>
-                <div class="pane-box pane-rsi"   id="rsi-${baseId}"><span class="pane-tag">RSI(14) / SMA(14)</span></div>
-                <div class="pane-box pane-macd"  id="macd-${baseId}"><span class="pane-tag">MACD</span></div>
-              </div>
+        card.innerHTML = `
+          <div class="card-head">
+            <div class="code-name">
+              <span class="code">${code}</span>
+              <span class="name">${barsCount ? `1d:${barsCount}本` : "未生成"}</span>
             </div>
-          `;
-        }).join("");
+            <div class="card-actions">
+              <span class="price">${priceText}</span>
+              <span class="${pctClass}">${pctText}</span>
+              <button class="btn-sm btn-refresh-one" data-code="${code}" type="button">更新</button>
+              <button class="btn-sm btn-danger btn-del" data-code="${code}" type="button">削除</button>
+            </div>
+          </div>
+          <div class="chart-box">
+            ${barsCount ? `<canvas id="cv-${code}"></canvas>` : `<div class="empty">チャート未生成</div>`}
+          </div>
+        `;
+        grid.appendChild(card);
 
-        return `<section class="sector-card"><div class="sector-head"><span>${sec.name}</span><span class="sector-count">${sec.items.length} 銘柄</span></div><div class="tiles">${tilesHtml}</div></section>`;
-      }).join("");
-
-      container.querySelectorAll("[data-star]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const code = normCode(btn.dataset.star);
-          lists.watch = lists.watch.includes(code) ? lists.watch.filter((x) => x !== code) : [...lists.watch, code];
-          saveList(STORAGE_KEYS.watch, lists.watch);
-          safeRender();
-        });
-      });
-
-      container.querySelectorAll("[data-del]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const code = normCode(btn.dataset.del);
-          if (["watch", "reg1", "reg2", "reg3"].includes(state.tab)) {
-            lists[state.tab] = lists[state.tab].filter((x) => x !== code);
-            saveList(STORAGE_KEYS[state.tab], lists[state.tab]);
-            safeRender();
-          }
-        });
-      });
-
-      const tileEls = [...container.querySelectorAll(".tile")];
-      if (typeof IntersectionObserver === "undefined" || typeof LightweightCharts === "undefined") {
-        tileEls.forEach((el) => mountTileCharts(el.dataset.code, el.dataset.baseid, state.tf));
-        return;
-      }
-
-      state.observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const el = entry.target;
-          if (el.dataset.drawn === "1") return;
-          el.dataset.drawn = "1";
-          state.observer.unobserve(el);
-          mountTileCharts(el.dataset.code, el.dataset.baseid, state.tf);
-        });
-      }, { rootMargin: "260px 0px" });
-      tileEls.forEach((el) => state.observer.observe(el));
-    }
-
-    function safeRender() {
-      try { render(); } catch (e) {
-        showStatus("RENDER ERR: " + (e?.message || e));
-        const c = document.getElementById("content");
-        if (c) c.innerHTML = `<div class="sector-card">描画エラー: ${String(e?.message || e)}</div>`;
-      }
-    }
-
-    function baseChartOpts(width, height, showTimeScale) {
-      return {
-        width,
-        height,
-        layout: { background: { color: "transparent" }, textColor: "#cbd5e1", fontSize: 9 },
-        grid: {
-          vertLines: { color: "rgba(148, 163, 184, 0.08)" },
-          horzLines: { color: "rgba(148, 163, 184, 0.08)" },
-        },
-        rightPriceScale: {
-          visible: true,
-          borderVisible: false,
-          minimumWidth: 58,
-          scaleMargins: { top: 0.12, bottom: 0.12 },
-        },
-        timeScale: {
-          visible: Boolean(showTimeScale),
-          borderVisible: false,
-          rightOffset: 2,
-          fixLeftEdge: false,
-          fixRightEdge: false,
-        },
-        crosshair: { mode: LightweightCharts.CrosshairMode.Magnet },
-        handleScroll: false,
-        handleScale: false,
-      };
-    }
-
-    async function mountTileCharts(code, baseId, tf) {
-      const priceEl = document.getElementById(`price-${baseId}`);
-      const rsiEl   = document.getElementById(`rsi-${baseId}`);
-      const macdEl  = document.getElementById(`macd-${baseId}`);
-      if (!priceEl || !rsiEl || !macdEl) return;
-
-      const json = await fetchChartJSON(code, false);
-      const candles = json?.[tf];
-      if (!Array.isArray(candles) || candles.length === 0) {
-        priceEl.innerHTML = `<span class="pane-tag">足+MA</span><div class="chart-fallback">チャート未生成<br>(TV分析へ)</div>`;
-        return;
-      }
-      if (typeof LightweightCharts === "undefined") {
-        priceEl.innerHTML = `<span class="pane-tag">足+MA</span><div class="chart-fallback">Chartライブラリ未読込</div>`;
-        return;
-      }
-
-      const missingPeriods = [];
-      priceEl.innerHTML = `<span class="pane-tag">足+MA</span><span class="pane-info" id="info-${baseId}">${tf}:${candles.length}本</span>`;
-      rsiEl.innerHTML   = `<span class="pane-tag">RSI(14) / SMA(14)</span>`;
-      macdEl.innerHTML  = `<span class="pane-tag">MACD</span>`;
-
-      const w = Math.max(priceEl.clientWidth || 300, 180);
-      const hPrice = Math.max(priceEl.clientHeight || 210, 140);
-      const hRsi   = Math.max(rsiEl.clientHeight || 86, 64);
-      const hMacd  = Math.max(macdEl.clientHeight || 94, 70);
-
-      const priceChart = LightweightCharts.createChart(priceEl, baseChartOpts(w, hPrice, false));
-      const rsiChart   = LightweightCharts.createChart(rsiEl,   baseChartOpts(w, hRsi, false));
-      const macdChart  = LightweightCharts.createChart(macdEl,  baseChartOpts(w, hMacd, true));
-
-      const candleSeries = priceChart.addCandlestickSeries({
-        upColor: "#22c55e", downColor: "#ef4444",
-        borderUpColor: "#22c55e", borderDownColor: "#ef4444",
-        wickUpColor: "#22c55e", wickDownColor: "#ef4444",
-      });
-      candleSeries.setData(candles);
-
-      (MA_CONFIG[tf] || []).forEach(({ period, color, width: lw }) => {
-        const sma = calcSMA(candles, period);
-        if (!sma.length) {
-          missingPeriods.push(period);
-          console.warn(`[MA不足] ${code} ${tf} ${period}MA (candles=${candles.length})`);
-          return;
+        if (barsCount) {
+          const cv = card.querySelector(`#cv-${code}`);
+          drawMiniChart(cv, chart);
         }
-        const line = priceChart.addLineSeries({
-          color, lineWidth: lw,
-          priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
+      });
+
+      grid.querySelectorAll(".btn-refresh-one").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const code = btn.dataset.code;
+          btn.disabled = true;
+          btn.textContent = "更新中";
+          await fetchMeta(true);
+          await fetchChart(code, true);
+          render();
+          showToast(`${code} を更新しました`);
         });
-        line.setData(alignToCandles(candles, sma));
       });
 
-      const infoEl = document.getElementById(`info-${baseId}`);
-      if (infoEl && missingPeriods.length) {
-        infoEl.textContent = `${tf}:${candles.length}本 / 不足:${missingPeriods.join(",")}`;
-      }
-
-      const rsiData = calcRSI(candles, 14);
-      const rsiSmaData = calcRSISma(rsiData, 14);
-
-      const rsiSeries = rsiChart.addLineSeries({
-        color: "#e2e8f0", lineWidth: 1.2,
-        priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false,
-        autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
-      });
-      rsiSeries.setData(alignToCandles(candles, rsiData));
-
-      const rsiSmaSeries = rsiChart.addLineSeries({
-        color: "#facc15", lineWidth: 1.1,
-        priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
-        autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
-      });
-      rsiSmaSeries.setData(alignToCandles(candles, rsiSmaData));
-
-      rsiSeries.createPriceLine({ price: 70, color: "rgba(248,113,113,0.45)", lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-      rsiSeries.createPriceLine({ price: 30, color: "rgba(74,222,128,0.45)", lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-
-      const macdObj = calcMACD(candles, 12, 26, 9);
-      const histSeries = macdChart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false });
-      histSeries.setData(alignToCandles(candles, macdObj.hist));
-      const macdLine = macdChart.addLineSeries({ color: "#38bdf8", lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false });
-      macdLine.setData(alignToCandles(candles, macdObj.macd));
-      const sigLine = macdChart.addLineSeries({ color: "#facc15", lineWidth: 1.1, priceLineVisible: false, lastValueVisible: false });
-      sigLine.setData(alignToCandles(candles, macdObj.signal));
-
-      const allCharts = [priceChart, rsiChart, macdChart];
-      allCharts.forEach((ch) => { ch.timeScale().fitContent(); state.charts.push(ch); });
-
-      const baseRange = priceChart.timeScale().getVisibleLogicalRange();
-      if (baseRange) {
-        rsiChart.timeScale().setVisibleLogicalRange(baseRange);
-        macdChart.timeScale().setVisibleLogicalRange(baseRange);
-      }
-
-      let syncing = false;
-      allCharts.forEach((src) => {
-        src.timeScale().subscribeVisibleLogicalRangeChange((range) => {
-          if (syncing || !range) return;
-          syncing = true;
-          allCharts.forEach((dst) => {
-            if (dst !== src) {
-              try { dst.timeScale().setVisibleLogicalRange(range); } catch {}
-            }
-          });
-          syncing = false;
+      grid.querySelectorAll(".btn-del").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const code = btn.dataset.code;
+          watchlist = watchlist.filter(x => normCode(x) !== code);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(watchlist));
+          render();
         });
       });
     }
 
-    async function scanCurrentTabCharts() {
-      const codes = ["watch", "reg1", "reg2", "reg3"].includes(state.tab)
-        ? [...lists[state.tab]]
-        : (state.stocks?.groups?.[state.tab === "nk225" ? "nikkei225" : "topix"]?.sectors || [])
-            .flatMap((s) => (s?.items || []).map((e) => normCode(Array.isArray(e) ? e[0] : e?.code))).filter(Boolean);
-
-      if (!codes.length) return;
-      showStatus(`判定中... 0 / ${codes.length}`);
-      const batchSize = 6;
-      for (let i = 0; i < codes.length; i += batchSize) {
-        const batch = codes.slice(i, i + batchSize);
-        await Promise.all(batch.map((c) => fetchChartJSON(c, false)));
-        showStatus(`判定中... ${Math.min(i + batchSize, codes.length)} / ${codes.length}`);
+    async function refreshAll(forceLive = true) {
+      const btn = document.getElementById("btnRefreshAll");
+      btn.disabled = true;
+      btn.textContent = "更新中...";
+      try {
+        await fetchMeta(forceLive);
+        await Promise.allSettled(watchlist.map(c => fetchChart(c, forceLive)));
+        render();
+        showToast("全表示銘柄を更新しました");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "更新";
       }
-      showStatus(state.chg?.updated_at || `判定完了 (${codes.length}銘柄)`);
-      safeRender();
     }
 
-    function parseInputCodes() {
-      return document.getElementById("searchInput").value.split(/[\s,、]+/).map(normCode).filter(Boolean);
-    }
-
-    function addCodesToList(listKey) {
-      const codes = parseInputCodes();
-      if (!codes.length) return;
-      lists[listKey] = [...new Set([...lists[listKey], ...codes])];
-      saveList(STORAGE_KEYS[listKey], lists[listKey]);
-      safeRender();
-    }
-
-    async function loadData(bust) {
-      const q = bust ? `?t=${Date.now()}` : "";
-      const [stocksRes, chgRes, screenRes] = await Promise.all([
-        fetch(`./stocks.json${q}`, { cache: bust ? "reload" : "default" }).catch(() => null),
-        fetch(`./chg.json${q}`, { cache: bust ? "reload" : "default" }).catch(() => null),
-        fetch(`./screen.json${q}`, { cache: bust ? "reload" : "default" }).catch(() => null),
-      ]);
-      if (stocksRes && stocksRes.ok) { try { state.stocks = await stocksRes.json(); } catch {} }
-      if (chgRes && chgRes.ok) { try { state.chg = await chgRes.json(); } catch {} }
-      if (screenRes && screenRes.ok) {
-        try {
-          const sj = await screenRes.json();
-          state.screenJson = sj?.items && typeof sj.items === "object" ? sj.items : sj;
-        } catch {}
+    document.getElementById("btnRefreshAll").addEventListener("click", () => refreshAll(true));
+    document.getElementById("btnAddCode").addEventListener("click", async () => {
+      const input = document.getElementById("codeInput");
+      const code = normCode(input.value);
+      if (!code) return;
+      if (!watchlist.includes(code)) {
+        watchlist.unshift(code);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(watchlist));
       }
-      showStatus(state.chg?.updated_at || (state.stocks ? "JSON読込済" : "JSON未取得（監視表示中）"));
-      if (bust) { state.chartCache.clear(); state.screenComputed.clear(); }
-      safeRender();
-    }
-
-    const CHK_MAP = [
-      ["fltIncludeUnloaded", "includeUnloaded"],
-      ["fltNoLimitUp", "noLimitUp"],
-      ["fltMacdPreGc", "macdPreGc"],
-      ["fltMacdPostGc", "macdPostGc"],
-      ["fltRsiPreGc", "rsiPreGc"],
-      ["fltRsiPostGc", "rsiPostGc"],
-      ["fltMaPreGc", "maPreGc"],
-      ["fltD5Enable", "d5Enable"],
-      ["fltD5Lt25", "d5Lt25"],
-      ["fltD5Lt50", "d5Lt50"],
-      ["fltD5Lt75", "d5Lt75"],
-      ["fltD5Lt100", "d5Lt100"],
-      ["fltD5Lt200", "d5Lt200"],
-      ["fltW9Enable", "w9Enable"],
-      ["fltW9Lt13", "w9Lt13"],
-      ["fltW9Lt26", "w9Lt26"],
-      ["fltM6Enable", "m6Enable"],
-      ["fltM6Lt12", "m6Lt12"],
-      ["fltM6Lt24", "m6Lt24"],
-    ];
-
-    function syncFilterCheckboxes() {
-      CHK_MAP.forEach(([id, key]) => {
-        const el = document.getElementById(id);
-        if (el) el.checked = Boolean(state.filters[key]);
-      });
-      document.getElementById("boxD5")?.classList.toggle("disabled", !state.filters.d5Enable);
-      document.getElementById("boxW9")?.classList.toggle("disabled", !state.filters.w9Enable);
-      document.getElementById("boxM6")?.classList.toggle("disabled", !state.filters.m6Enable);
-      document.getElementById("logicAndBtn")?.classList.toggle("active", state.screenLogic === "AND");
-      document.getElementById("logicOrBtn")?.classList.toggle("active", state.screenLogic === "OR");
-    }
-
-    window.addEventListener("error", (e) => showStatus("ERR: " + (e.message || "unknown")));
-    window.addEventListener("unhandledrejection", (e) => showStatus("PROMISE: " + (e.reason?.message || e.reason || "error")));
-
-    document.getElementById("scanNowBtn").addEventListener("click", () => scanCurrentTabCharts());
-
-    document.getElementById("toggleScreenBtn").addEventListener("click", () => {
-      state.screenOpen = !state.screenOpen;
-      const drawer = document.getElementById("screenDrawer");
-      const btn = document.getElementById("toggleScreenBtn");
-      drawer.classList.toggle("open", state.screenOpen);
-      btn.classList.toggle("active", state.screenOpen);
-      btn.textContent = state.screenOpen ? "スクリーニング ▲" : "スクリーニング ▼";
+      input.value = "";
+      await fetchChart(code, true);
+      render();
     });
 
-    CHK_MAP.forEach(([id, key]) => {
-      document.getElementById(id)?.addEventListener("change", (e) => {
-        state.filters[key] = e.target.checked;
-        syncFilterCheckboxes();
-        safeRender();
-      });
-    });
-
-    document.getElementById("logicAndBtn").addEventListener("click", () => { state.screenLogic = "AND"; syncFilterCheckboxes(); safeRender(); });
-    document.getElementById("logicOrBtn").addEventListener("click", () => { state.screenLogic = "OR"; syncFilterCheckboxes(); safeRender(); });
-    document.getElementById("clearScreenBtn").addEventListener("click", () => {
-      state.filters = createDefaultFilters();
-      syncFilterCheckboxes();
-      safeRender();
-    });
-
-    document.getElementById("tabWatch").addEventListener("click", () => { state.tab = "watch"; safeRender(); });
-    document.getElementById("tabReg1").addEventListener("click", () => { state.tab = "reg1"; safeRender(); });
-    document.getElementById("tabReg2").addEventListener("click", () => { state.tab = "reg2"; safeRender(); });
-    document.getElementById("tabReg3").addEventListener("click", () => { state.tab = "reg3"; safeRender(); });
-    document.getElementById("tabNk225").addEventListener("click", () => { state.tab = "nk225"; safeRender(); });
-    document.getElementById("tabTopix").addEventListener("click", () => { state.tab = "topix"; safeRender(); });
-
-    document.querySelectorAll(".tf-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.tf = btn.dataset.tf;
-        document.querySelectorAll(".tf-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        safeRender();
-      });
-    });
-
-    document.getElementById("searchInput").addEventListener("input", (e) => { state.query = e.target.value; safeRender(); });
-    document.getElementById("addWatchBtn").addEventListener("click", () => addCodesToList("watch"));
-    document.getElementById("addReg1Btn").addEventListener("click", () => addCodesToList("reg1"));
-    document.getElementById("addReg2Btn").addEventListener("click", () => addCodesToList("reg2"));
-    document.getElementById("addReg3Btn").addEventListener("click", () => addCodesToList("reg3"));
-
-    document.getElementById("resetReg1Btn").addEventListener("click", () => { lists.reg1 = []; saveList(STORAGE_KEYS.reg1, lists.reg1); safeRender(); });
-    document.getElementById("clearWatchBtn").addEventListener("click", () => { lists.watch = []; saveList(STORAGE_KEYS.watch, lists.watch); safeRender(); });
-    document.getElementById("reloadBtn").addEventListener("click", () => loadData(true));
-    document.getElementById("resetFilterBtn").addEventListener("click", () => {
-      state.query = "";
-      state.subFilter = "すべて";
-      document.getElementById("searchInput").value = "";
-      state.filters = createDefaultFilters();
-      syncFilterCheckboxes();
-      safeRender();
-    });
-
-    syncFilterCheckboxes();
-    safeRender();
-    loadData(false).catch((err) => showStatus("LOAD ERR: " + (err?.message || err)));
+    (async () => {
+      await fetchMeta(false);
+      await Promise.allSettled(watchlist.map(c => fetchChart(c, false)));
+      render();
+    })();
   </script>
 </body>
 </html>

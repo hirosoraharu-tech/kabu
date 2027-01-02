@@ -382,6 +382,20 @@
       border-radius: 3px;
     }
 
+    .pane-info {
+      position: absolute;
+      top: 3px;
+      right: 66px;
+      z-index: 2;
+      font-size: 9px;
+      font-weight: 700;
+      color: #fde68a;
+      pointer-events: none;
+      background: rgba(11, 17, 32, 0.78);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
     .pane-price { height: 210px; }
     .pane-rsi   { height: 86px; }
     .pane-macd  { height: 94px; }
@@ -1204,7 +1218,8 @@
         return;
       }
 
-      priceEl.innerHTML = `<span class="pane-tag">足+MA</span>`;
+      const missingPeriods = [];
+      priceEl.innerHTML = `<span class="pane-tag">足+MA</span><span class="pane-info" id="info-${baseId}">${tf}:${candles.length}本</span>`;
       rsiEl.innerHTML   = `<span class="pane-tag">RSI(14) / SMA(14)</span>`;
       macdEl.innerHTML  = `<span class="pane-tag">MACD</span>`;
 
@@ -1226,13 +1241,22 @@
 
       (MA_CONFIG[tf] || []).forEach(({ period, color, width: lw }) => {
         const sma = calcSMA(candles, period);
-        if (!sma.length) return;
+        if (!sma.length) {
+          missingPeriods.push(period);
+          console.warn(`[MA不足] ${code} ${tf} ${period}MA (candles=${candles.length})`);
+          return;
+        }
         const line = priceChart.addLineSeries({
           color, lineWidth: lw,
           priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
         });
         line.setData(alignToCandles(candles, sma));
       });
+
+      const infoEl = document.getElementById(`info-${baseId}`);
+      if (infoEl && missingPeriods.length) {
+        infoEl.textContent = `${tf}:${candles.length}本 / 不足:${missingPeriods.join(",")}`;
+      }
 
       const rsiData = calcRSI(candles, 14);
       const rsiSmaData = calcRSISma(rsiData, 14);

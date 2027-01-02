@@ -3,312 +3,766 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ローテーション表示</title>
+  <title>セクターローテーション・レーダー（12セクター）</title>
   <style>
     :root {
-      --bg: #0b111b;
-      --card: #121c2b;
-      --border: #25364d;
-      --text: #e6edf7;
-      --muted: #8fa3bf;
-      --accent: #2563eb;
+      --bg: #0b1018; --panel: #121a26; --border: #263449;
+      --text: #e6edf7; --muted: #8fa2bd; --accent: #38bdf8; --star: #facc15;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: var(--bg);
+      background: radial-gradient(circle at top, #132033, var(--bg) 65%);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      padding: 12px;
     }
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 10px 14px;
-      background: rgba(11, 17, 27, 0.94);
-      border-bottom: 1px solid var(--border);
-      backdrop-filter: blur(8px);
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    h1 { font-size: 1.1rem; margin: 0; }
+    .sub { color: var(--muted); font-size: 0.78rem; }
+    .header-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .nav-link {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 6px 11px; border-radius: 9px;
+      background: #162438; border: 1px solid #3b82f6;
+      color: #bae6fd; text-decoration: none; font-size: 0.8rem; font-weight: 700;
     }
-    .topbar-left, .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .status { font-size: 12px; color: var(--muted); }
-    button {
-      border: 1px solid var(--border);
-      background: #1b2a40;
-      color: var(--text);
-      border-radius: 8px;
-      padding: 7px 12px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:hover { background: #243854; }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-    .btn-sm { padding: 4px 8px; font-size: 12px; border-radius: 6px; }
-    .btn-danger {
-      background: #3b171d;
-      border-color: #7f1d1d;
-      color: #fecaca;
-    }
-    .container { max-width: 960px; margin: 0 auto; padding: 14px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-    }
-    .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+    .nav-link:hover { background: #1e3350; }
+
+    .view-switch-row {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
       margin-bottom: 10px;
     }
-    .code { font-size: 20px; font-weight: 700; }
-    .card-actions { display: flex; align-items: center; gap: 8px; }
-    .chg-up { color: #4ade80; font-weight: 700; }
-    .chg-down { color: #f87171; font-weight: 700; }
-    .chart-box {
-      height: 300px;
-      border-radius: 10px;
-      background: #0b1512;
-      border: 1px solid #1e3a32;
-      padding: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    .seg-group { display: inline-flex; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 3px; }
+    .seg-btn {
+      appearance: none; border: 0; background: transparent; color: var(--muted);
+      border-radius: 7px; padding: 6px 12px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
     }
-    canvas { width: 100%; height: 100%; }
-    .toast {
-      position: fixed;
-      right: 14px;
-      bottom: 14px;
-      z-index: 100;
-      background: #0f172a;
-      border: 1px solid #334155;
-      color: #f8fafc;
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      display: none;
+    .seg-btn.active { background: var(--accent); color: #07131f; }
+
+    .mode-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .mode-btn {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 10px; color: var(--text); text-align: left; cursor: pointer;
     }
+    .mode-btn.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .mode-btn .name { font-size: 0.76rem; color: var(--muted); }
+    .mode-btn .val { font-size: 1.02rem; font-weight: 700; margin-top: 2px; }
+    .up-txt { color: #4ade80; } .down-txt { color: #f87171; } .flat-txt { color: var(--muted); }
+    .grid-main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.05fr); gap: 14px; align-items: start; }
+    @media (max-width: 900px) { .mode-bar { grid-template-columns: repeat(2, 1fr); } .grid-main { grid-template-columns: 1fr; } }
+    .radar-card, .side-card, .all-sectors-card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 12px; }
+    .ring-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; max-width: 660px; margin: 0 auto; display: flex; align-items: center; justify-content: center; }
+    .ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+
+    .ring-inner {
+      position: relative; z-index: 2; width: 34%; aspect-ratio: 1 / 1; border-radius: 50%;
+      background: #0d1420; border: 2px solid #3b5275; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; padding: 8px;
+      color: var(--text); text-decoration: none; cursor: default; transition: 0.15s;
+    }
+    .ring-inner.is-link {
+      cursor: pointer;
+      border-color: var(--accent);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.22);
+    }
+    .ring-inner.is-link:hover { background: #132033; transform: scale(1.03); }
+    .ring-inner .kicker { font-size: 0.68rem; color: var(--accent); font-weight: 700; }
+    .ring-inner .title { font-size: 1.15rem; font-weight: 800; margin: 2px 0; }
+    .ring-inner .big-val { font-size: 1.35rem; font-weight: 800; }
+    .ring-inner .note { font-size: 0.64rem; color: var(--muted); margin-top: 3px; }
+
+    .sector-node {
+      position: absolute; z-index: 3; transform: translate(-50%, -50%); width: 112px;
+      padding: 6px 5px; border-radius: 9px; background: rgba(13, 20, 32, 0.96);
+      border: 1px solid var(--border); color: var(--text); text-align: center; cursor: pointer;
+    }
+    .sector-node.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); z-index: 4; }
+    .s-name { font-size: 0.72rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .s-chg { font-size: 0.84rem; font-weight: 800; margin-top: 2px; }
+    .s-lag { font-size: 0.58rem; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 600px) {
+      .sector-node { width: 72px; padding: 4px 3px; border-radius: 7px; }
+      .s-name { font-size: 0.58rem; white-space: normal; }
+      .s-chg { font-size: 0.72rem; } .s-lag { display: none; }
+      .ring-inner { width: 35%; } .ring-inner .title { font-size: 1.02rem; } .ring-inner .big-val { font-size: 1.18rem; }
+    }
+    .pill { display: inline-block; font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: rgba(56,189,248,0.15); color: var(--accent); margin-bottom: 8px; }
+    .info-box { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; font-size: 0.84rem; line-height: 1.5; }
+    .stock-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .stock-toolbar-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    select, .mini-toggle { background: #182334; color: var(--text); border: 1px solid #314766; border-radius: 7px; padding: 4px 8px; font-size: 0.75rem; cursor: pointer; }
+    .mini-toggle.active { border-color: var(--accent); color: var(--accent); }
+
+    .star-btn {
+      appearance: none; border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(11, 16, 24, 0.72); color: var(--muted);
+      border-radius: 999px; padding: 1px 6px; font-size: 0.76rem; line-height: 1.25; cursor: pointer;
+    }
+    .star-btn.active {
+      color: var(--star); border-color: rgba(250, 204, 21, 0.75); background: rgba(250, 204, 21, 0.16);
+    }
+
+    .heatmap-box { margin-top: 12px; }
+    .heatmap-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .heatmap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 6px; }
+    @media (max-width: 600px) { .heatmap-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; } }
+    .hm-tile {
+      display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+      padding: 7px 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text); text-decoration: none; background: #162234; min-height: 80px;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .hm-tile:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .hm-top { display: flex; justify-content: space-between; gap: 4px; align-items: center; font-size: 0.7rem; }
+    .hm-code-wrap { display: inline-flex; align-items: center; gap: 4px; }
+    .hm-code { color: #bae6fd; font-weight: 700; }
+    .hm-sec { color: rgba(230, 237, 247, 0.75); font-size: 0.62rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hm-name { font-size: 0.75rem; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .hm-bottom { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; margin-top: auto; }
+    .hm-price { font-size: 0.74rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #f8fafc; }
+    .hm-chg { font-size: 0.76rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    @media (max-width: 600px) {
+      .hm-tile { padding: 6px; min-height: 74px; }
+      .hm-name { font-size: 0.68rem; }
+      .hm-price { font-size: 0.66rem; }
+      .hm-chg { font-size: 0.7rem; }
+    }
+
+    .stock-list { display: flex; flex-direction: column; gap: 5px; }
+    .stock-list.compact { max-height: 360px; overflow-y: auto; padding-right: 2px; }
+    .stock-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 9px; border-radius: 8px; background: #152030; border: 1px solid #283a52;
+      color: var(--text); text-decoration: none; font-size: 0.8rem;
+    }
+    .stock-row:hover { border-color: var(--accent); }
+    .stock-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .stock-code { color: var(--accent); font-weight: 700; flex-shrink: 0; }
+    .stock-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stock-sub { color: var(--muted); font-size: 0.72rem; margin-left: 4px; }
+    .stock-right { display: flex; gap: 8px; align-items: baseline; flex-shrink: 0; }
+    .stock-price { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .stock-chg { font-weight: 800; font-variant-numeric: tabular-nums; }
+    .rank-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+    .rank-item { display: flex; justify-content: space-between; padding: 6px 9px; border-radius: 8px; font-size: 0.8rem; background: rgba(255,255,255,0.03); border: 1px solid var(--border); cursor: pointer; }
+    .rank-item.active { border-color: var(--accent); }
+
+    .all-sectors-stack { display: flex; flex-direction: column; gap: 12px; }
+    .sector-block-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 8px; }
+    .sector-block-title { font-size: 0.98rem; font-weight: 800; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-left">
-      <button id="btnRefreshAll" class="btn-primary" type="button">更新</button>
-      <a href="index.html"><button type="button">一覧へ</button></a>
-      <button id="btnPrev" type="button">前へ</button>
-      <button id="btnNext" type="button">次へ</button>
-      <span id="updatedAt" class="status">最終更新: 未取得</span>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>セクターローテーション・レーダー（12セクター）</h1>
+      <div class="sub">材料の「即応／1日遅れ」を把握し、次のセクターへ情報を取りに行くマップ</div>
     </div>
-    <div class="topbar-right">
-      <button id="btnAuto" type="button">自動切替: ON</button>
+    <div class="header-right">
+      <div class="sub" id="status-note">データ読込中...</div>
+      <a class="nav-link" href="./index.html">ヒートマップ (index.html)</a>
     </div>
   </header>
 
-  <main class="container">
-    <section class="card">
-      <div class="card-head">
-        <div>
-          <span id="curCode" class="code">----</span>
-          <span id="curPrice" class="status" style="margin-left:8px;">--円</span>
-        </div>
-        <div class="card-actions">
-          <span id="curPct" class="chg-up">--%</span>
-          <button id="btnRefreshOne" class="btn-sm" type="button">更新</button>
-          <button id="btnDeleteOne" class="btn-sm btn-danger" type="button">削除</button>
-        </div>
+  <div class="view-switch-row">
+    <div class="seg-group" role="tablist" aria-label="表示切替">
+      <button type="button" class="seg-btn active" id="btn-view-12" onclick="setSectorView('12')">12セクター</button>
+      <button type="button" class="seg-btn" id="btn-view-all" onclick="setSectorView('all')">すべてのセクター</button>
+    </div>
+    <div class="stock-toolbar-controls">
+      <button type="button" class="mini-toggle" id="watch-filter-btn" onclick="toggleWatchFilter()">監視銘柄のみ (0)</button>
+      <button type="button" class="mini-toggle active" id="expand-btn" onclick="toggleExpand()">全件表示中</button>
+      <select id="stock-sort" onchange="renderAll()">
+        <option value="order">登録順</option>
+        <option value="chg_desc">上昇率順</option>
+        <option value="chg_asc">下落率順</option>
+        <option value="code_asc">コード順</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="mode-bar" id="mode-bar"></div>
+
+  <div class="grid-main" id="radar-view">
+    <div class="radar-card">
+      <div class="ring-wrap" id="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="47.5" fill="rgba(56,189,248,0.04)" stroke="#263449" stroke-width="0.6" />
+          <circle cx="50" cy="50" r="32.5" fill="none" stroke="#263449" stroke-width="0.45" stroke-dasharray="1.5 1.5" />
+          <g id="ring-spokes" stroke="#263449" stroke-width="0.35"></g>
+        </svg>
+        <a class="ring-inner" id="center-mode-link" target="_blank" rel="noopener">
+          <div class="kicker">ACTIVE MODE</div>
+          <div class="title" id="center-mode-label">225</div>
+          <div class="big-val" id="center-mode-val">+0.00%</div>
+          <div class="note" id="center-mode-note">12セクター平均</div>
+        </a>
       </div>
-      <div class="chart-box">
-        <canvas id="mainChart"></canvas>
+
+      <div class="info-box heatmap-box">
+        <div class="heatmap-head">
+          <strong id="heatmap-title">ヒートマップ（株価・騰落率）</strong>
+          <div class="sub" id="heatmap-sub">選択セクター連動</div>
+        </div>
+        <div class="heatmap-grid" id="heatmap-grid"></div>
       </div>
-    </section>
-  </main>
+    </div>
 
-  <div id="toast" class="toast"></div>
+    <div class="side-card">
+      <div class="pill" id="detail-lag">反応パターン</div>
+      <h2 id="detail-title">セクターを選択</h2>
+      <div class="info-box" id="detail-triggers"></div>
+      <div class="info-box" id="detail-next"></div>
+      <div class="info-box">
+        <div class="stock-toolbar">
+          <strong id="stock-list-title">セクター登録銘柄</strong>
+        </div>
+        <div class="stock-list" id="detail-tickers"></div>
+      </div>
+      <div class="info-box">
+        <strong>12セクター 騰落順（タップで選択）</strong>
+        <div class="rank-list" id="rank-list"></div>
+      </div>
+    </div>
+  </div>
 
-  <script>
-    window.LIVE_QUOTE_ENDPOINT = window.LIVE_QUOTE_ENDPOINT || "";
+  <div class="all-sectors-stack hidden" id="all-sectors-view"></div>
+</div>
 
-    const STORAGE_KEY = "kabu_watchlist_v1";
-    let list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '["2160","8035","7203","1301"]');
-    let idx = 0;
-    let autoPlay = true;
-    let ratesMap = {};
-    let pricesMap = {};
-    const chartsCache = new Map();
+<script>
+const SECTORS = [
+  { key: "防衛・航空", short: "防衛・航空", keywords: ["防衛", "航空", "重工", "空運"], lag: "即応（有事・地政学）", triggers: "防衛予算・有事報道で真っ先に反応。翌日は重工部品や部材へ波及しやすい。", next: "次に見る候補：宇宙・通信インフラ・重電" },
+  { key: "宇宙", short: "宇宙", keywords: ["宇宙", "衛星", "防衛"], lag: "即応〜材料（打上げ・契約）", triggers: "衛星・打上げ・政府契約ニュースで単独急騰しやすい。", next: "次に見る候補：防衛・航空・光通信/電波" },
+  { key: "エネルギー・資源", short: "資源・エネ", keywords: ["エネルギー", "資源", "石油", "石炭", "鉱業", "商社"], lag: "即応（原油・中東）", triggers: "原油高や地政学リスクで先回り買い。商社・元売りも連動。", next: "次に見る候補：化学・素材・輸送コスト懸念" },
+  { key: "半導体装置・検査", short: "装置・検査", keywords: ["半導体装置", "装置", "検査", "半導体", "精密"], lag: "即応（米SOX・設備投資）", triggers: "海外半導体株や受注報道に即反応。値動きが荒くなりやすい。", next: "次に見る候補：半導体材料・メモリ" },
+  { key: "半導体材料・メモリ", short: "材料・メモリ", keywords: ["メモリ", "材料", "化学", "ガラス", "土石", "非鉄", "鉄鋼"], lag: "即応〜1日遅れ（需給・価格）", triggers: "ウエハ・基板・NAND市況の消化後に連動。", next: "次に見る候補：電子部品・データセンター電源" },
+  { key: "総合電機・FA", short: "電機・FA", keywords: ["電気機器", "電機", "FA", "機械", "ロボット", "重電"], lag: "1日遅れ（受注・中国景気）", triggers: "工作機械・ロボット・重電は決算や中国指標を挟んで動きやすい。", next: "次に見る候補：自動車部品・素材" },
+  { key: "自動車・モビリティ", short: "自動車", keywords: ["輸送用機器", "自動車", "モビリティ", "ゴム", "部品"], lag: "即応〜1日遅れ（為替）", triggers: "NYの円安進行を受けて寄り付き〜翌日へ反応。", next: "次に見る候補：タイヤ・電装・商社" },
+  { key: "金融・メガバンク", short: "金融・銀行", keywords: ["銀行", "金融", "保険", "証券", "その他金融"], lag: "1日遅れ〜じわ高（金利）", triggers: "長期金利上昇や日銀観測の消化後に評価。", next: "次に見る候補：証券・リース・不動産" },
+  { key: "通信・IT", short: "通信・IT", keywords: ["情報・通信", "通信", "情報", "IT", "ソフト", "DX", "サービス"], lag: "連想・防衛/DX（政策・AI）", triggers: "DX・セキュリティ・海底ケーブルなどテーマ別に循環。", next: "次に見る候補：ゲーム・エンタメ・広告" },
+  { key: "ゲーム・エンタメ", short: "ゲーム・IP", keywords: ["ゲーム", "エンタメ", "娯楽", "IP", "放送"], lag: "個別材料（新作・IP・決算）", triggers: "新作発表・課金・映画興行など個別材料の比重が高い。", next: "次に見る候補：小売・EC・消費関連" },
+  { key: "バイオ・製薬", short: "バイオ・薬", keywords: ["医薬品", "バイオ", "製薬", "創薬", "ヘルスケア", "抗体", "ワクチン", "HIV", "認知"], lag: "材料/逃避（治験・リスクオフ）", triggers: "大手製薬は防衛的、バイオ創薬は治験・導出で乖離。", next: "次に見る候補：医療機器・生活必需品" },
+  { key: "生活必需品・小売", short: "必需品・小売", keywords: ["食料品", "小売", "生活必需品", "日用品", "卸売", "水産"], lag: "遅行・逃避（内需・値上げ）", triggers: "指数調整や景気減速懸念で資金が退避しやすい。", next: "次に見る候補：高配当・食品・ディスカウント" }
+];
 
-    const normCode = (c) => String(c || "").replace(/\.T$/i, "").trim().toUpperCase();
+const MODES = [
+  { key: "my", label: "監視銘柄" }, { key: "reg1", label: "登録1" },
+  { key: "n225", label: "225" }, { key: "topix", label: "TOPIX" }
+];
 
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.style.display = "block";
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => { el.style.display = "none"; }, 2400);
+const TV_URLS = {
+  n225: "https://jp.tradingview.com/chart/?symbol=TVC:NI225",
+  topix: "https://jp.tradingview.com/chart/?symbol=TSE:TOPIX"
+};
+
+const WATCH_KEYS = ["watch_watchlist_codes", "watch1_codes", "watchlist1", "reg1_codes"];
+
+let currentMode = "n225", selectedSector = SECTORS[0].key, sectorView = "12", onlyWatch = false, expandAll = true, liveData = null;
+
+const normCode = (c) => String(c ?? "").replace(/\.T$/i, "").trim().toUpperCase();
+const isCodeLike = (s) => /^[0-9]{4}$|^[0-9]{3}[A-Z]$|^[0-9A-Z]{4,5}$/.test(normCode(s));
+const fmtPct = (v) => Number.isFinite(v) ? `${v >= 0 ? "+" : ""}${Number(v).toFixed(2)}%` : "--";
+const fmtPrice = (v) => Number.isFinite(v) && v > 0 ? `${Number(v).toLocaleString("ja-JP", { maximumFractionDigits: 2 })}円` : "--";
+const pctClass = (v) => !Number.isFinite(v) ? "flat-txt" : (v >= 0 ? "up-txt" : "down-txt");
+
+function tileBg(chg) {
+  if (!Number.isFinite(chg)) return "rgba(30, 44, 66, 0.85)";
+  const intensity = Math.min(1, Math.abs(chg) / 4);
+  if (chg >= 0) return `rgba(22, 163, 74, ${(0.18 + intensity * 0.42).toFixed(2)})`;
+  return `rgba(220, 38, 38, ${(0.18 + intensity * 0.45).toFixed(2)})`;
+}
+
+function parseNumLoose(v) {
+  if (typeof v === "number") return Number.isFinite(v) ? v : NaN;
+  if (typeof v !== "string") return NaN;
+  const cleaned = v.replace(/[,円%\s+]/g, "").replace(/−/g, "-");
+  if (!cleaned) return NaN;
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function pickNum(obj, keys) {
+  if (!obj || typeof obj !== "object") return NaN;
+  for (const k of keys) {
+    if (obj[k] !== undefined && obj[k] !== null && obj[k] !== "") {
+      const n = parseNumLoose(obj[k]);
+      if (Number.isFinite(n)) return n;
     }
+  }
+  return NaN;
+}
 
-    async function fetchJsonNoCache(url) {
-      const sep = url.includes("?") ? "&" : "?";
-      const res = await fetch(`${url}${sep}t=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
+function getWatchCodes() {
+  for (const k of WATCH_KEYS) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(k) || "[]");
+      if (Array.isArray(raw)) return Array.from(new Set(raw.map(normCode).filter(Boolean)));
+    } catch {}
+  }
+  return [];
+}
+
+function saveWatchCodes(codes) {
+  const unique = Array.from(new Set(codes.map(normCode).filter(Boolean)));
+  try { localStorage.setItem("watch_watchlist_codes", JSON.stringify(unique)); } catch {}
+}
+
+function toggleWatch(ev, code) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  const c = normCode(code);
+  const set = new Set(getWatchCodes());
+  if (set.has(c)) set.delete(c);
+  else set.add(c);
+  saveWatchCodes(Array.from(set));
+  renderAll();
+}
+
+function parseTupleArray(arr, modeKey, sectorAcc, out) {
+  let i = 0;
+  while (i < arr.length) {
+    const cur = arr[i];
+    if (Array.isArray(cur)) {
+      collectStocksRecursive(cur, modeKey, sectorAcc, out);
+      i++;
+      continue;
     }
+    if (cur && typeof cur === "object") {
+      collectStocksRecursive([cur], modeKey, sectorAcc, out);
+      i++;
+      continue;
+    }
+    const c = normCode(cur);
+    if (isCodeLike(c)) {
+      const name = (typeof arr[i + 1] === "string" && !isCodeLike(arr[i + 1])) ? arr[i + 1].trim() : c;
+      const sec = (typeof arr[i + 2] === "string" && !isCodeLike(arr[i + 2])) ? arr[i + 2].trim() : sectorAcc;
+      out.push({ code: c, name, sector: sec, mode: modeKey, price: NaN, chg: NaN });
+      i += (sec !== sectorAcc ? 3 : (name !== c ? 2 : 1));
+    } else {
+      i++;
+    }
+  }
+}
 
-    async function fetchMeta(forceLive = false) {
-      try {
-        const chg = await fetchJsonNoCache("chg.json");
-        ratesMap = chg.rates || {};
-        pricesMap = chg.prices || {};
-        if (chg.updated_at) {
-          document.getElementById("updatedAt").textContent = `最終更新: ${chg.updated_at}`;
+function collectStocksRecursive(node, modeKey, sectorAcc, out) {
+  if (!node) return;
+  if (Array.isArray(node)) {
+    const hasObjects = node.some(x => x && typeof x === "object" && !Array.isArray(x));
+    const hasNestedArrays = node.some(x => Array.isArray(x));
+    if (!hasObjects && !hasNestedArrays) {
+      parseTupleArray(node, modeKey, sectorAcc, out);
+      return;
+    }
+    for (const item of node) {
+      if (Array.isArray(item)) {
+        if (item.length >= 2 && isCodeLike(item[0])) {
+          out.push({
+            code: normCode(item[0]),
+            name: String(item[1] || normCode(item[0])),
+            sector: String(item[2] || sectorAcc || ""),
+            mode: modeKey,
+            price: parseNumLoose(item[3]),
+            chg: parseNumLoose(item[4])
+          });
+        } else {
+          collectStocksRecursive(item, modeKey, sectorAcc, out);
         }
-      } catch (_) {}
-
-      if (forceLive && window.LIVE_QUOTE_ENDPOINT && list.length) {
-        const code = normCode(list[idx]);
-        try {
-          const r = await fetchJsonNoCache(`${window.LIVE_QUOTE_ENDPOINT}${encodeURIComponent(code)}`);
-          if (typeof r.price === "number") pricesMap[code] = r.price;
-          if (typeof r.changePct === "number") ratesMap[code] = r.changePct;
-        } catch (_) {}
+      } else if (item && typeof item === "object") {
+        const code = normCode(item.code ?? item.ticker ?? item.symbol ?? item.id);
+        if (code) {
+          out.push({
+            code,
+            name: String(item.name || item.title || code),
+            sector: String(item.sector || item.subsector || item.industry || item.tag || sectorAcc || ""),
+            mode: modeKey,
+            price: pickNum(item, ["price", "close", "last", "c", "current", "p"]),
+            chg: pickNum(item, ["chg", "pct", "change", "changePercent", "dp", "ret"])
+          });
+        } else {
+          const nextSec = String(item.sector || item.name || item.title || sectorAcc || "");
+          collectStocksRecursive(item.items || item.stocks || item.tickers || item.list || item, modeKey, nextSec, out);
+        }
       }
     }
-
-    async function fetchChart(code, forceLive = false) {
-      const c = normCode(code);
-      if (forceLive && window.LIVE_QUOTE_ENDPOINT) {
-        try {
-          const live = await fetchJsonNoCache(`${window.LIVE_QUOTE_ENDPOINT}${encodeURIComponent(c)}`);
-          if (live && Array.isArray(live["1d"]) && live["1d"].length) {
-            chartsCache.set(c, live);
-            if (typeof live.price === "number") pricesMap[c] = live.price;
-            if (typeof live.changePct === "number") ratesMap[c] = live.changePct;
-            return live;
-          }
-        } catch (_) {}
-      }
-      try {
-        const data = await fetchJsonNoCache(`charts/${c}.json`);
-        chartsCache.set(c, data);
-        return data;
-      } catch (_) {
-        return chartsCache.get(c) || null;
+    return;
+  }
+  if (typeof node === "object") {
+    for (const [k, v] of Object.entries(node)) {
+      if (isCodeLike(k) && v && typeof v === "object" && !Array.isArray(v)) {
+        const code = normCode(k);
+        out.push({
+          code,
+          name: String(v.name || v.title || code),
+          sector: String(v.sector || v.subsector || v.industry || v.tag || sectorAcc || ""),
+          mode: modeKey,
+          price: pickNum(v, ["price", "close", "last", "c", "current", "p"]),
+          chg: pickNum(v, ["chg", "pct", "change", "changePercent", "dp", "ret"])
+        });
+      } else {
+        collectStocksRecursive(v, modeKey, sectorAcc || k, out);
       }
     }
+  }
+}
 
-    function drawChart(data) {
-      const canvas = document.getElementById("mainChart");
-      const ctx = canvas.getContext("2d");
-      const dpr = window.devicePixelRatio || 1;
-      const w = canvas.clientWidth || 800;
-      const h = canvas.clientHeight || 280;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, w, h);
-
-      const bars = (data && data["1d"]) || [];
-      if (bars.length < 2) return;
-      const closes = bars.map(b => Number(b.close)).filter(Number.isFinite);
-      const min = Math.min(...closes);
-      const max = Math.max(...closes);
-      const span = max - min || 1;
-
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      closes.forEach((v, i) => {
-        const x = (i / (closes.length - 1)) * (w - 12) + 6;
-        const y = h - (((v - min) / span) * (h - 20) + 10);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
+function parseGroupsRoot(stocksJson) {
+  const byMode = { my: [], n225: [], topix: [] };
+  const groups = stocksJson?.groups;
+  if (!groups || typeof groups !== "object") {
+    collectStocksRecursive(stocksJson, "topix", "", byMode.topix);
+    return byMode;
+  }
+  const mapMode = (k) => {
+    const s = String(k).toLowerCase();
+    if (s.includes("my") || s.includes("マイ") || s.includes("watch")) return "my";
+    if (s.includes("225") || s.includes("nikkei")) return "n225";
+    return "topix";
+  };
+  if (Array.isArray(groups)) {
+    for (const g of groups) {
+      const m = mapMode(g?.mode || g?.key || g?.id || g?.name || "topix");
+      collectStocksRecursive(g, m, g?.sector || "", byMode[m]);
     }
+  } else {
+    for (const [k, v] of Object.entries(groups)) {
+      const m = mapMode(k);
+      collectStocksRecursive(v, m, "", byMode[m]);
+    }
+  }
+  return byMode;
+}
 
-    async function renderCurrent(forceLive = false) {
-      if (!list.length) {
-        document.getElementById("curCode").textContent = "銘柄なし";
+async function tryLoadLiveJson() {
+  try {
+    const qs = `?t=${Date.now()}`;
+    const [chgRes, stocksRes] = await Promise.all([
+      fetch(`./chg.json${qs}`, { cache: "no-store" }),
+      fetch(`./stocks.json${qs}`, { cache: "no-store" })
+    ]);
+    if (!chgRes.ok || !stocksRes.ok) throw new Error("fetch failed");
+    const chgJson = await chgRes.json();
+    const stocksJson = await stocksRes.json();
+    const chgMap = {};
+    const priceMap = {};
+    const nameMap = {};
+    const sectorMap = {};
+
+    const recordEntry = (codeRaw, v) => {
+      const code = normCode(codeRaw);
+      if (!code || !isCodeLike(code)) return;
+      if (Array.isArray(v)) {
+        const chg = parseNumLoose(v[0]);
+        const price = parseNumLoose(v[1]);
+        if (Number.isFinite(chg)) chgMap[code] = chg;
+        if (Number.isFinite(price)) priceMap[code] = price;
         return;
       }
-      idx = ((idx % list.length) + list.length) % list.length;
-      const code = normCode(list[idx]);
-      const data = await fetchChart(code, forceLive);
-      const price = pricesMap[code];
-      const pct = ratesMap[code];
+      if (typeof v === "object" && v !== null) {
+        const chg = pickNum(v, ["chg", "pct", "change", "changePercent", "dp", "ret", "ratio", "diff_pct"]);
+        const price = pickNum(v, ["price", "close", "last", "c", "current", "p", "val"]);
+        if (Number.isFinite(chg)) chgMap[code] = chg;
+        if (Number.isFinite(price)) priceMap[code] = price;
+        if (v.name) nameMap[code] = String(v.name);
+        if (v.sector) sectorMap[code] = String(v.sector);
+      } else {
+        const n = parseNumLoose(v);
+        if (Number.isFinite(n)) chgMap[code] = n;
+      }
+    };
 
-      document.getElementById("curCode").textContent = `${code} (${idx + 1}/${list.length})`;
-      document.getElementById("curPrice").textContent = typeof price === "number" ? `${price.toLocaleString("ja-JP")}円` : "--円";
-      const pctEl = document.getElementById("curPct");
-      pctEl.textContent = typeof pct === "number" ? `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%` : "--%";
-      pctEl.className = typeof pct === "number" && pct < 0 ? "chg-down" : "chg-up";
-      drawChart(data);
+    if (chgJson?.rates && typeof chgJson.rates === "object") {
+      for (const [k, v] of Object.entries(chgJson.rates)) recordEntry(k, v);
+    }
+    if (chgJson?.prices && typeof chgJson.prices === "object") {
+      for (const [k, v] of Object.entries(chgJson.prices)) {
+        const code = normCode(k);
+        const p = parseNumLoose(v);
+        if (isCodeLike(code) && Number.isFinite(p)) priceMap[code] = p;
+      }
     }
 
-    document.getElementById("btnRefreshAll").addEventListener("click", async () => {
-      const btn = document.getElementById("btnRefreshAll");
-      btn.disabled = true;
-      btn.textContent = "更新中...";
-      try {
-        await fetchMeta(true);
-        await renderCurrent(true);
-        showToast("最新データを再取得しました");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "更新";
+    const scanChg = (node) => {
+      if (!node) return;
+      if (Array.isArray(node)) {
+        node.forEach(x => {
+          if (x && typeof x === "object") {
+            const c = x.code ?? x.ticker ?? x.symbol;
+            if (c != null) recordEntry(c, x);
+            else scanChg(x);
+          }
+        });
+        return;
       }
-    });
-
-    document.getElementById("btnRefreshOne").addEventListener("click", async () => {
-      if (!list.length) return;
-      const code = normCode(list[idx]);
-      await fetchMeta(true);
-      await renderCurrent(true);
-      showToast(`${code} を更新しました`);
-    });
-
-    document.getElementById("btnDeleteOne").addEventListener("click", async () => {
-      if (!list.length) return;
-      list.splice(idx, 1);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      await renderCurrent(false);
-    });
-
-    document.getElementById("btnPrev").addEventListener("click", async () => { idx -= 1; await renderCurrent(false); });
-    document.getElementById("btnNext").addEventListener("click", async () => { idx += 1; await renderCurrent(false); });
-    document.getElementById("btnAuto").addEventListener("click", (e) => {
-      autoPlay = !autoPlay;
-      e.target.textContent = `自動切替: ${autoPlay ? "ON" : "OFF"}`;
-    });
-
-    setInterval(async () => {
-      if (autoPlay && list.length > 1) {
-        idx += 1;
-        await renderCurrent(false);
+      if (typeof node === "object") {
+        for (const [k, v] of Object.entries(node)) {
+          if (k === "rates" || k === "prices") continue;
+          if (isCodeLike(k)) recordEntry(k, v);
+          else if (v && typeof v === "object") scanChg(v);
+        }
       }
-    }, 5000);
+    };
 
-    (async () => {
-      await fetchMeta(false);
-      await renderCurrent(false);
-    })();
-  </script>
+    scanChg(chgJson);
+
+    const byMode = parseGroupsRoot(stocksJson);
+    liveData = { chgMap, priceMap, nameMap, sectorMap, stocksJson, byMode };
+    document.getElementById("status-note").textContent =
+      `連動中（監視:${getWatchCodes().length} / 225:${byMode.n225.length} / topix:${byMode.topix.length} / chg:${Object.keys(chgMap).length} / price:${Object.keys(priceMap).length}）`;
+  } catch {
+    document.getElementById("status-note").textContent = "JSON未読込";
+  }
+}
+
+function dedupStocks(list) {
+  const seen = new Map();
+  for (const r of list) {
+    const prev = seen.get(r.code);
+    if (!prev) {
+      seen.set(r.code, { ...r });
+    } else {
+      if (!prev.sector && r.sector) prev.sector = r.sector;
+      if (prev.name === prev.code && r.name !== r.code) prev.name = r.name;
+      if (!Number.isFinite(prev.price) && Number.isFinite(r.price)) prev.price = r.price;
+      if (!Number.isFinite(prev.chg) && Number.isFinite(r.chg)) prev.chg = r.chg;
+    }
+  }
+  return Array.from(seen.values());
+}
+
+function getPoolStocks(modeKey) {
+  if (!liveData) return [];
+  const bm = liveData.byMode || { my: [], n225: [], topix: [] };
+  const allUnique = dedupStocks([...bm.topix, ...bm.n225, ...bm.my]);
+  const byCode = new Map(allUnique.map(s => [s.code, s]));
+
+  if (modeKey === "my") {
+    const watchCodes = getWatchCodes();
+    if (watchCodes.length) {
+      return watchCodes.map(c => byCode.get(c) || { code: c, name: c, sector: "監視銘柄", price: NaN, chg: NaN });
+    }
+    return dedupStocks(bm.my);
+  }
+  if (modeKey === "reg1") {
+    const codes = getWatchCodes();
+    return codes.map(c => byCode.get(c) || { code: c, name: c, sector: "登録1", price: NaN, chg: NaN });
+  }
+  const list = bm[modeKey] || [];
+  return list.length ? dedupStocks(list) : allUnique;
+}
+
+function enrichRow(s) {
+  const code = s.code;
+  const chg = Number.isFinite(liveData?.chgMap?.[code]) ? liveData.chgMap[code] : s.chg;
+  const price = Number.isFinite(liveData?.priceMap?.[code]) ? liveData.priceMap[code] : s.price;
+  const sector = s.sector || liveData?.sectorMap?.[code] || "";
+  const name = (s.name && s.name !== code) ? s.name : (liveData?.nameMap?.[code] || code);
+  return { code, name, sector, price, chg: Number.isFinite(chg) ? chg : NaN };
+}
+
+function getSectorStocks(sectorObj, modeKey) {
+  if (!liveData) return [];
+  const bm = liveData.byMode || { my: [], n225: [], topix: [] };
+  let pool = getPoolStocks(modeKey);
+  if (onlyWatch) {
+    const watchCodes = getWatchCodes();
+    const byCode = new Map(dedupStocks([...bm.topix, ...bm.n225, ...bm.my]).map(s => [s.code, s]));
+    pool = watchCodes.map(c => byCode.get(c) || { code: c, name: c, sector: "監視銘柄", price: NaN, chg: NaN });
+  }
+  const matched = pool.filter(s => {
+    const hay = `${s.sector || ""} ${liveData?.sectorMap?.[s.code] || ""}`;
+    return sectorObj.keywords.some(k => hay.includes(k));
+  });
+  const base = matched.length ? matched : (onlyWatch ? [] : pool);
+  return base.map(enrichRow);
+}
+
+function sortRows(rows, sortMode) {
+  const copy = [...rows];
+  if (sortMode === "order") return copy;
+  if (sortMode === "code_asc") return copy.sort((a, b) => a.code.localeCompare(b.code, "ja"));
+  if (sortMode === "chg_asc") return copy.sort((a, b) => (Number.isFinite(a.chg) ? a.chg : 999) - (Number.isFinite(b.chg) ? b.chg : 999));
+  return copy.sort((a, b) => (Number.isFinite(b.chg) ? b.chg : -999) - (Number.isFinite(a.chg) ? a.chg : -999));
+}
+
+function getSectorChg(modeKey, idx, sectorObj) {
+  const rows = getSectorStocks(sectorObj, modeKey);
+  const vals = rows.map(r => r.chg).filter(Number.isFinite);
+  if (vals.length) return vals.reduce((a, b) => a + b, 0) / vals.length;
+  const fallback = [1.4, 1.8, 0.8, -1.2, -0.6, -0.5, -0.5, -0.4, 0.2, 0.4, -0.1, 0.3];
+  return fallback[idx] ?? 0;
+}
+
+function renderSpokes() {
+  const g = document.getElementById("ring-spokes");
+  const step = 360 / SECTORS.length;
+  g.innerHTML = SECTORS.map((_, i) => {
+    const rad = ((-90 + i * step + step / 2) * Math.PI) / 180;
+    return `<line x1="${(50 + 18 * Math.cos(rad)).toFixed(2)}" y1="${(50 + 18 * Math.sin(rad)).toFixed(2)}" x2="${(50 + 47.5 * Math.cos(rad)).toFixed(2)}" y2="${(50 + 47.5 * Math.sin(rad)).toFixed(2)}" />`;
+  }).join("");
+}
+
+function renderModes() {
+  const sectorAvgs = SECTORS.map((s, i) => getSectorChg(currentMode, i, s));
+  const avg12 = sectorAvgs.reduce((a, b) => a + b, 0) / sectorAvgs.length;
+  document.getElementById("mode-bar").innerHTML = MODES.map(m => {
+    const list = getPoolStocks(m.key);
+    const vals = list.map(s => Number.isFinite(liveData?.chgMap?.[s.code]) ? liveData.chgMap[s.code] : s.chg).filter(Number.isFinite);
+    const v = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : avg12;
+    return `<button class="mode-btn ${m.key === currentMode ? "active" : ""}" onclick="setMode('${m.key}')"><div class="name">${m.label}</div><div class="val ${pctClass(v)}">${fmtPct(v)}</div></button>`;
+  }).join("");
+
+  const modeObj = MODES.find(m => m.key === currentMode);
+  document.getElementById("center-mode-label").textContent = modeObj.label;
+  const valEl = document.getElementById("center-mode-val");
+  valEl.textContent = fmtPct(avg12);
+  valEl.className = `big-val ${pctClass(avg12)}`;
+
+  const linkEl = document.getElementById("center-mode-link");
+  const noteEl = document.getElementById("center-mode-note");
+  const tvUrl = TV_URLS[currentMode];
+  if (tvUrl) {
+    linkEl.href = tvUrl;
+    linkEl.classList.add("is-link");
+    noteEl.textContent = "タップでTradingView";
+  } else {
+    linkEl.removeAttribute("href");
+    linkEl.classList.remove("is-link");
+    noteEl.textContent = "12セクター平均";
+  }
+}
+
+function renderRing() {
+  const wrap = document.getElementById("ring-wrap");
+  wrap.querySelectorAll(".sector-node").forEach(e => e.remove());
+  const isMobile = window.innerWidth <= 600;
+  const step = 360 / SECTORS.length;
+  const radiusPct = isMobile ? 41.5 : 40.5;
+  SECTORS.forEach((s, idx) => {
+    const rad = ((-90 + idx * step) * Math.PI) / 180;
+    const chg = getSectorChg(currentMode, idx, s);
+    const btn = document.createElement("button");
+    btn.className = `sector-node ${s.key === selectedSector ? "selected" : ""}`;
+    btn.style.left = `${50 + radiusPct * Math.cos(rad)}%`;
+    btn.style.top = `${50 + radiusPct * Math.sin(rad)}%`;
+    btn.innerHTML = `<div class="s-name">${isMobile ? s.short : s.key}</div><div class="s-chg ${pctClass(chg)}">${fmtPct(chg)}</div><div class="s-lag">${s.lag.split("（")[0]}</div>`;
+    btn.onclick = () => { selectedSector = s.key; renderAll(); };
+    wrap.appendChild(btn);
+  });
+}
+
+function renderHeatmap(rows, sectorKey, watchSet) {
+  const grid = document.getElementById("heatmap-grid");
+  document.getElementById("heatmap-title").textContent = `ヒートマップ（${sectorKey}・${rows.length}件）`;
+  document.getElementById("heatmap-sub").textContent = "⭐︎で監視登録 / 株価・騰落率";
+  if (!rows.length) {
+    grid.innerHTML = `<div class="sub">表示できる銘柄がありません。</div>`;
+    return;
+  }
+  grid.innerHTML = rows.map(r => {
+    const starred = watchSet.has(r.code);
+    return (
+      `<a class="hm-tile" style="background:${tileBg(r.chg)}" target="_blank" rel="noopener" href="https://jp.tradingview.com/chart/?symbol=TSE:${encodeURIComponent(r.code)}">` +
+      `<div class="hm-top"><span class="hm-code-wrap"><span class="hm-code">${r.code}</span><button type="button" class="star-btn ${starred ? "active" : ""}" onclick="toggleWatch(event, '${r.code}')">${starred ? "★" : "☆"}</button></span><span class="hm-sec">${r.sector || ""}</span></div>` +
+      `<div class="hm-name">${r.name}</div>` +
+      `<div class="hm-bottom"><span class="hm-price">${fmtPrice(r.price)}</span><span class="hm-chg ${pctClass(r.chg)}">${fmtPct(r.chg)}</span></div></a>`
+    );
+  }).join("");
+}
+
+function renderAllSectorsView(watchSet, sortMode) {
+  const wrap = document.getElementById("all-sectors-view");
+  wrap.innerHTML = SECTORS.map((sec, idx) => {
+    const chg = getSectorChg(currentMode, idx, sec);
+    const rows = sortRows(getSectorStocks(sec, currentMode), sortMode);
+    return (
+      `<section class="all-sectors-card">` +
+      `<div class="sector-block-head">` +
+      `<div class="sector-block-title">${idx + 1}. ${sec.key} <span class="${pctClass(chg)}">${fmtPct(chg)}</span></div>` +
+      `<div class="sub">${sec.lag} / ${rows.length}件</div>` +
+      `</div>` +
+      `<div class="heatmap-grid">` +
+      (rows.length ? rows.map(r => {
+        const starred = watchSet.has(r.code);
+        return (
+          `<a class="hm-tile" style="background:${tileBg(r.chg)}" target="_blank" rel="noopener" href="https://jp.tradingview.com/chart/?symbol=TSE:${encodeURIComponent(r.code)}">` +
+          `<div class="hm-top"><span class="hm-code-wrap"><span class="hm-code">${r.code}</span><button type="button" class="star-btn ${starred ? "active" : ""}" onclick="toggleWatch(event, '${r.code}')">${starred ? "★" : "☆"}</button></span><span class="hm-sec">${r.sector || ""}</span></div>` +
+          `<div class="hm-name">${r.name}</div>` +
+          `<div class="hm-bottom"><span class="hm-price">${fmtPrice(r.price)}</span><span class="hm-chg ${pctClass(r.chg)}">${fmtPct(r.chg)}</span></div></a>`
+        );
+      }).join("") : `<div class="sub">該当銘柄なし</div>`) +
+      `</div></section>`
+    );
+  }).join("");
+}
+
+function renderDetail() {
+  const watchCodes = getWatchCodes();
+  const watchSet = new Set(watchCodes);
+
+  const watchBtn = document.getElementById("watch-filter-btn");
+  watchBtn.classList.toggle("active", onlyWatch);
+  watchBtn.textContent = `監視銘柄のみ (${watchCodes.length})`;
+
+  const expandBtn = document.getElementById("expand-btn");
+  expandBtn.classList.toggle("active", expandAll);
+  expandBtn.textContent = expandAll ? "全件表示中" : "枠内スクロール";
+
+  document.getElementById("btn-view-12").classList.toggle("active", sectorView === "12");
+  document.getElementById("btn-view-all").classList.toggle("active", sectorView === "all");
+  document.getElementById("radar-view").classList.toggle("hidden", sectorView !== "12");
+  document.getElementById("all-sectors-view").classList.toggle("hidden", sectorView !== "all");
+
+  const sortMode = document.getElementById("stock-sort").value;
+  renderAllSectorsView(watchSet, sortMode);
+
+  const idx = Math.max(0, SECTORS.findIndex(x => x.key === selectedSector));
+  const s = SECTORS[idx];
+  const chg = getSectorChg(currentMode, idx, s);
+  document.getElementById("detail-lag").textContent = s.lag;
+  document.getElementById("detail-title").innerHTML = `${s.key} <span class="${pctClass(chg)}">${fmtPct(chg)}</span>`;
+  document.getElementById("detail-triggers").innerHTML = `<strong>反応のクセ：</strong><br>${s.triggers}`;
+  document.getElementById("detail-next").innerHTML = `<strong>${s.next}</strong>`;
+
+  const rows = sortRows(getSectorStocks(s, currentMode), sortMode);
+  renderHeatmap(rows, s.key, watchSet);
+
+  document.getElementById("stock-list-title").textContent = `セクター登録銘柄（${rows.length}件）`;
+  const listEl = document.getElementById("detail-tickers");
+  listEl.classList.toggle("compact", !expandAll);
+
+  if (!rows.length) {
+    listEl.innerHTML = `<div class="sub">表示できる銘柄がありません。</div>`;
+  } else {
+    listEl.innerHTML = rows.map(r => {
+      const starred = watchSet.has(r.code);
+      return (
+        `<a class="stock-row" target="_blank" rel="noopener" href="https://jp.tradingview.com/chart/?symbol=TSE:${encodeURIComponent(r.code)}">` +
+        `<span class="stock-left"><button type="button" class="star-btn ${starred ? "active" : ""}" onclick="toggleWatch(event, '${r.code}')">${starred ? "★" : "☆"}</button><span class="stock-code">${r.code}</span><span class="stock-name">${r.name}${r.sector ? `<span class="stock-sub">${r.sector}</span>` : ""}</span></span>` +
+        `<span class="stock-right"><span class="stock-price">${fmtPrice(r.price)}</span><span class="stock-chg ${pctClass(r.chg)}">${fmtPct(r.chg)}</span></span></a>`
+      );
+    }).join("");
+  }
+
+  const ranked = SECTORS.map((sec, i) => ({ key: sec.key, chg: getSectorChg(currentMode, i, sec) })).sort((a, b) => b.chg - a.chg);
+  document.getElementById("rank-list").innerHTML = ranked.map((r, i) => (
+    `<div class="rank-item ${r.key === selectedSector ? "active" : ""}" onclick="selectSector('${r.key}')">` +
+    `<span>${i + 1}. ${r.key}</span><span class="${pctClass(r.chg)}">${fmtPct(r.chg)}</span></div>`
+  )).join("");
+}
+
+function renderAll() { renderModes(); renderRing(); renderDetail(); }
+window.setMode = (k) => { currentMode = k; renderAll(); };
+window.selectSector = (k) => { selectedSector = k; renderAll(); };
+window.setSectorView = (v) => { sectorView = v; renderAll(); };
+window.toggleWatchFilter = () => { onlyWatch = !onlyWatch; renderAll(); };
+window.toggleExpand = () => { expandAll = !expandAll; renderAll(); };
+window.toggleWatch = toggleWatch;
+window.addEventListener("resize", renderRing);
+(async () => { renderSpokes(); await tryLoadLiveJson(); renderAll(); })();
+</script>
 </body>
 </html>

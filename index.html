@@ -156,18 +156,47 @@
       margin-bottom: 8px;
     }
 
-    .chk-item {
+    .ma-line-box {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
-      padding: 6px 8px;
+      gap: 8px;
+      padding: 8px 10px;
       border-radius: 8px;
       background: var(--panel-2);
+      border: 1px solid #26354d;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+
+    .ma-line-tag {
+      font-weight: 800;
+      color: #93c5fd;
+      min-width: 44px;
+    }
+
+    .ma-op {
+      font-weight: 800;
+      color: #facc15;
+    }
+
+    .ma-line-box.disabled {
+      opacity: 0.55;
+    }
+
+    .chk-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.65);
       border: 1px solid #26354d;
       font-size: 12px;
       cursor: pointer;
       user-select: none;
     }
+    .screen-grid .chk-item { display: flex; padding: 6px 8px; }
     .chk-item input { margin: 0; accent-color: var(--accent); }
 
     .screen-footer {
@@ -455,30 +484,36 @@
         <label class="chk-item"><input type="checkbox" id="fltMacdPostGc" /> MACD GC後（直近3本以内）</label>
         <label class="chk-item"><input type="checkbox" id="fltRsiPreGc" /> RSI GC前（接近・縮小中）</label>
         <label class="chk-item"><input type="checkbox" id="fltRsiPostGc" /> RSI GC後（直近3本以内）</label>
-        <label class="chk-item"><input type="checkbox" id="fltSma5BelowAll" /> 5日＜全MA</label>
-        <label class="chk-item"><input type="checkbox" id="fltSma5BelowNo25" /> 25日除外で5日＜他MA</label>
         <label class="chk-item"><input type="checkbox" id="fltMaPreGc" /> MAまだGC前（5&lt;25&lt;75）</label>
       </div>
 
-      <div class="screen-group-title">日足 移動平均線（5日＜各MA）</div>
-      <div class="screen-grid">
-        <label class="chk-item"><input type="checkbox" id="fltD5Lt25" /> 日足: 5日＜25日</label>
-        <label class="chk-item"><input type="checkbox" id="fltD5Lt50" /> 日足: 5日＜50日</label>
-        <label class="chk-item"><input type="checkbox" id="fltD5Lt75" /> 日足: 5日＜75日</label>
-        <label class="chk-item"><input type="checkbox" id="fltD5Lt100" /> 日足: 5日＜100日</label>
-        <label class="chk-item"><input type="checkbox" id="fltD5Lt200" /> 日足: 5日＜200日</label>
+      <div class="screen-group-title">移動平均線 比較（左にチェックを入れると有効・右側は初期ONで不要を外す）</div>
+
+      <div class="ma-line-box" id="boxD5">
+        <span class="ma-line-tag">日足</span>
+        <label class="chk-item"><input type="checkbox" id="fltD5Enable" /> 5日</label>
+        <span class="ma-op">&lt;</span>
+        <label class="chk-item"><input type="checkbox" id="fltD5Lt25" checked /> 25日</label>
+        <label class="chk-item"><input type="checkbox" id="fltD5Lt50" checked /> 50日</label>
+        <label class="chk-item"><input type="checkbox" id="fltD5Lt75" checked /> 75日</label>
+        <label class="chk-item"><input type="checkbox" id="fltD5Lt100" checked /> 100日</label>
+        <label class="chk-item"><input type="checkbox" id="fltD5Lt200" checked /> 200日</label>
       </div>
 
-      <div class="screen-group-title">週足 移動平均線（9週＜中期/長期）</div>
-      <div class="screen-grid">
-        <label class="chk-item"><input type="checkbox" id="fltW9Lt13" /> 週足: 9週＜13週（中期）</label>
-        <label class="chk-item"><input type="checkbox" id="fltW9Lt26" /> 週足: 9週＜26週（長期）</label>
+      <div class="ma-line-box" id="boxW9">
+        <span class="ma-line-tag">週足</span>
+        <label class="chk-item"><input type="checkbox" id="fltW9Enable" /> 9週</label>
+        <span class="ma-op">&lt;</span>
+        <label class="chk-item"><input type="checkbox" id="fltW9Lt13" checked /> 13週</label>
+        <label class="chk-item"><input type="checkbox" id="fltW9Lt26" checked /> 26週</label>
       </div>
 
-      <div class="screen-group-title">月足 移動平均線（6月＜中期/長期）</div>
-      <div class="screen-grid">
-        <label class="chk-item"><input type="checkbox" id="fltM6Lt12" /> 月足: 6月＜12月（中期）</label>
-        <label class="chk-item"><input type="checkbox" id="fltM6Lt24" /> 月足: 6月＜24月（長期）</label>
+      <div class="ma-line-box" id="boxM6">
+        <span class="ma-line-tag">月足</span>
+        <label class="chk-item"><input type="checkbox" id="fltM6Enable" /> 6月</label>
+        <span class="ma-op">&lt;</span>
+        <label class="chk-item"><input type="checkbox" id="fltM6Lt12" checked /> 12月</label>
+        <label class="chk-item"><input type="checkbox" id="fltM6Lt24" checked /> 24月</label>
       </div>
 
       <div class="screen-footer">
@@ -504,7 +539,7 @@
     </div>
 
     <div class="note">
-      ※ 週足・月足は「中期」「長期」を個別にチェックして <code>AND</code> / <code>OR</code> で組み合わせられます。0件になる場合は「現タブ一括判定」をお試しください。
+      ※ 日足・週足・月足は左端（5日 / 9週 / 6月）にチェックを入れると、右でチェック残ししているMAとの比較が有効になります。
     </div>
 
     <div id="maLegend" class="legend-bar"></div>
@@ -548,18 +583,19 @@
       macdPostGc: false,
       rsiPreGc: false,
       rsiPostGc: false,
-      sma5BelowAll: false,
-      sma5BelowNo25: false,
       maPreGc: false,
-      d5Lt25: false,
-      d5Lt50: false,
-      d5Lt75: false,
-      d5Lt100: false,
-      d5Lt200: false,
-      w9Lt13: false,
-      w9Lt26: false,
-      m6Lt12: false,
-      m6Lt24: false,
+      d5Enable: false,
+      d5Lt25: true,
+      d5Lt50: true,
+      d5Lt75: true,
+      d5Lt100: true,
+      d5Lt200: true,
+      w9Enable: false,
+      w9Lt13: true,
+      w9Lt26: true,
+      m6Enable: false,
+      m6Lt12: true,
+      m6Lt24: true,
     });
 
     let state = {
@@ -760,9 +796,6 @@
       const d100 = d1 ? lastSMA(d1, 100) : null;
       const d200 = d1 ? lastSMA(d1, 200) : null;
 
-      const othersAll = [d25, d50, d75, d100, d200].filter((v) => v != null);
-      const othersNo25 = [d50, d75, d100, d200].filter((v) => v != null);
-
       const w9 = w1 ? lastSMA(w1, 9) : null;
       const w13 = w1 ? lastSMA(w1, 13) : null;
       const w26 = w1 ? lastSMA(w1, 26) : null;
@@ -805,8 +838,6 @@
         macd_post_gc: isPostGcRecent(macdDiff),
         rsi_pre_gc: isPreGc(rsiDiff),
         rsi_post_gc: isPostGcRecent(rsiDiff),
-        sma5_below_all: d5 != null && othersAll.length > 0 && d5 < Math.min(...othersAll),
-        sma5_below_no25: d5 != null && othersNo25.length > 0 && d5 < Math.min(...othersNo25),
         ma_pre_gc: lt(d5, d25) && lt(d25, d75),
         d5_lt_25: lt(d5, d25),
         d5_lt_50: lt(d5, d50),
@@ -836,6 +867,27 @@
       return null;
     }
 
+    function getActiveMaKeys() {
+      const f = state.filters;
+      const keys = [];
+      if (f.d5Enable) {
+        if (f.d5Lt25) keys.push("d5_lt_25");
+        if (f.d5Lt50) keys.push("d5_lt_50");
+        if (f.d5Lt75) keys.push("d5_lt_75");
+        if (f.d5Lt100) keys.push("d5_lt_100");
+        if (f.d5Lt200) keys.push("d5_lt_200");
+      }
+      if (f.w9Enable) {
+        if (f.w9Lt13) keys.push("w9_lt_13");
+        if (f.w9Lt26) keys.push("w9_lt_26");
+      }
+      if (f.m6Enable) {
+        if (f.m6Lt12) keys.push("m6_lt_12");
+        if (f.m6Lt24) keys.push("m6_lt_24");
+      }
+      return keys;
+    }
+
     function getSignalLabel(code) {
       const e = getScreenEntry(code);
       if (!e) return "未読込";
@@ -861,18 +913,8 @@
         f.macdPostGc ? "macd_post_gc" : null,
         f.rsiPreGc ? "rsi_pre_gc" : null,
         f.rsiPostGc ? "rsi_post_gc" : null,
-        f.sma5BelowAll ? "sma5_below_all" : null,
-        f.sma5BelowNo25 ? "sma5_below_no25" : null,
         f.maPreGc ? "ma_pre_gc" : null,
-        f.d5Lt25 ? "d5_lt_25" : null,
-        f.d5Lt50 ? "d5_lt_50" : null,
-        f.d5Lt75 ? "d5_lt_75" : null,
-        f.d5Lt100 ? "d5_lt_100" : null,
-        f.d5Lt200 ? "d5_lt_200" : null,
-        f.w9Lt13 ? "w9_lt_13" : null,
-        f.w9Lt26 ? "w9_lt_26" : null,
-        f.m6Lt12 ? "m6_lt_12" : null,
-        f.m6Lt24 ? "m6_lt_24" : null,
+        ...getActiveMaKeys(),
       ].filter(Boolean);
 
       const entry = getScreenEntry(code);
@@ -899,18 +941,19 @@
       if (f.macdPostGc) labels.push("MACD後");
       if (f.rsiPreGc) labels.push("RSI前");
       if (f.rsiPostGc) labels.push("RSI後");
-      if (f.sma5BelowAll) labels.push("5<全MA");
-      if (f.sma5BelowNo25) labels.push("25除5<他");
       if (f.maPreGc) labels.push("MA前");
-      if (f.d5Lt25) labels.push("日5<25");
-      if (f.d5Lt50) labels.push("日5<50");
-      if (f.d5Lt75) labels.push("日5<75");
-      if (f.d5Lt100) labels.push("日5<100");
-      if (f.d5Lt200) labels.push("日5<200");
-      if (f.w9Lt13) labels.push("週9<13");
-      if (f.w9Lt26) labels.push("週9<26");
-      if (f.m6Lt12) labels.push("月6<12");
-      if (f.m6Lt24) labels.push("月6<24");
+      if (f.d5Enable) {
+        const d = [f.d5Lt25 && "25", f.d5Lt50 && "50", f.d5Lt75 && "75", f.d5Lt100 && "100", f.d5Lt200 && "200"].filter(Boolean);
+        if (d.length) labels.push(`日5<${d.join(",")}`);
+      }
+      if (f.w9Enable) {
+        const w = [f.w9Lt13 && "13", f.w9Lt26 && "26"].filter(Boolean);
+        if (w.length) labels.push(`週9<${w.join(",")}`);
+      }
+      if (f.m6Enable) {
+        const m = [f.m6Lt12 && "12", f.m6Lt24 && "24"].filter(Boolean);
+        if (m.length) labels.push(`月6<${m.join(",")}`);
+      }
 
       const sumEl = document.getElementById("screenSummary");
       if (sumEl) {
@@ -1320,16 +1363,17 @@
       ["fltMacdPostGc", "macdPostGc"],
       ["fltRsiPreGc", "rsiPreGc"],
       ["fltRsiPostGc", "rsiPostGc"],
-      ["fltSma5BelowAll", "sma5BelowAll"],
-      ["fltSma5BelowNo25", "sma5BelowNo25"],
       ["fltMaPreGc", "maPreGc"],
+      ["fltD5Enable", "d5Enable"],
       ["fltD5Lt25", "d5Lt25"],
       ["fltD5Lt50", "d5Lt50"],
       ["fltD5Lt75", "d5Lt75"],
       ["fltD5Lt100", "d5Lt100"],
       ["fltD5Lt200", "d5Lt200"],
+      ["fltW9Enable", "w9Enable"],
       ["fltW9Lt13", "w9Lt13"],
       ["fltW9Lt26", "w9Lt26"],
+      ["fltM6Enable", "m6Enable"],
       ["fltM6Lt12", "m6Lt12"],
       ["fltM6Lt24", "m6Lt24"],
     ];
@@ -1338,6 +1382,9 @@
       CHK_MAP.forEach(([id, key]) => {
         document.getElementById(id).checked = Boolean(state.filters[key]);
       });
+      document.getElementById("boxD5").classList.toggle("disabled", !state.filters.d5Enable);
+      document.getElementById("boxW9").classList.toggle("disabled", !state.filters.w9Enable);
+      document.getElementById("boxM6").classList.toggle("disabled", !state.filters.m6Enable);
       document.getElementById("logicAndBtn").classList.toggle("active", state.screenLogic === "AND");
       document.getElementById("logicOrBtn").classList.toggle("active", state.screenLogic === "OR");
     }
@@ -1359,6 +1406,7 @@
     CHK_MAP.forEach(([id, key]) => {
       document.getElementById(id).addEventListener("change", (e) => {
         state.filters[key] = e.target.checked;
+        syncFilterCheckboxes();
         render();
       });
     });
@@ -1367,7 +1415,6 @@
     document.getElementById("logicOrBtn").addEventListener("click", () => { state.screenLogic = "OR"; syncFilterCheckboxes(); render(); });
     document.getElementById("clearScreenBtn").addEventListener("click", () => {
       state.filters = DEFAULT_FILTERS();
-      state.filters.includeUnloaded = true;
       syncFilterCheckboxes();
       render();
     });
@@ -1382,32 +1429,4 @@
     document.querySelectorAll(".tf-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.tf = btn.dataset.tf;
-        document.querySelectorAll(".tf-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        render();
-      });
-    });
-
-    document.getElementById("searchInput").addEventListener("input", (e) => { state.query = e.target.value; render(); });
-    document.getElementById("addWatchBtn").addEventListener("click", () => addCodesToList("watch"));
-    document.getElementById("addReg1Btn").addEventListener("click", () => addCodesToList("reg1"));
-    document.getElementById("addReg2Btn").addEventListener("click", () => addCodesToList("reg2"));
-    document.getElementById("addReg3Btn").addEventListener("click", () => addCodesToList("reg3"));
-
-    document.getElementById("resetReg1Btn").addEventListener("click", () => { lists.reg1 = []; saveList(STORAGE_KEYS.reg1, lists.reg1); render(); });
-    document.getElementById("clearWatchBtn").addEventListener("click", () => { lists.watch = []; saveList(STORAGE_KEYS.watch, lists.watch); render(); });
-    document.getElementById("reloadBtn").addEventListener("click", () => loadData(true));
-    document.getElementById("resetFilterBtn").addEventListener("click", () => {
-      state.query = "";
-      state.subFilter = "すべて";
-      document.getElementById("searchInput").value = "";
-      state.filters = DEFAULT_FILTERS();
-      syncFilterCheckboxes();
-      render();
-    });
-
-    syncFilterCheckboxes();
-    render();
-    loadData(false).catch((err) => showStatus("LOAD ERR: " + (err?.message || err)));
-  </script>
-</body>
-</html>
+        document.querySelectorAll(".tf

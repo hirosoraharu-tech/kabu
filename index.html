@@ -142,18 +142,25 @@
 
     .screen-title { font-size: 13px; font-weight: 800; color: #e2e8f0; }
 
+    .screen-group-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #93c5fd;
+      margin: 8px 0 5px;
+    }
+
     .screen-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 8px;
-      margin-bottom: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 6px;
+      margin-bottom: 8px;
     }
 
     .chk-item {
       display: flex;
       align-items: center;
-      gap: 7px;
-      padding: 7px 9px;
+      gap: 6px;
+      padding: 6px 8px;
       border-radius: 8px;
       background: var(--panel-2);
       border: 1px solid #26354d;
@@ -169,6 +176,9 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #1e293b;
       font-size: 12px;
       color: var(--muted);
     }
@@ -437,6 +447,7 @@
         </div>
       </div>
 
+      <div class="screen-group-title">基本・オシレーター（GC前 / GC後）</div>
       <div class="screen-grid">
         <label class="chk-item"><input type="checkbox" id="fltIncludeUnloaded" checked /> 未読込・判定待ちも残す</label>
         <label class="chk-item"><input type="checkbox" id="fltNoLimitUp" /> 直近ストップ高を除外</label>
@@ -444,9 +455,30 @@
         <label class="chk-item"><input type="checkbox" id="fltMacdPostGc" /> MACD GC後（直近3本以内）</label>
         <label class="chk-item"><input type="checkbox" id="fltRsiPreGc" /> RSI GC前（接近・縮小中）</label>
         <label class="chk-item"><input type="checkbox" id="fltRsiPostGc" /> RSI GC後（直近3本以内）</label>
-        <label class="chk-item"><input type="checkbox" id="fltSma5BelowAll" /> 5MAが全MAより下</label>
-        <label class="chk-item"><input type="checkbox" id="fltSma5BelowNo25" /> 25MA除外で5MAが他MAより下</label>
+        <label class="chk-item"><input type="checkbox" id="fltSma5BelowAll" /> 5日＜全MA</label>
+        <label class="chk-item"><input type="checkbox" id="fltSma5BelowNo25" /> 25日除外で5日＜他MA</label>
         <label class="chk-item"><input type="checkbox" id="fltMaPreGc" /> MAまだGC前（5&lt;25&lt;75）</label>
+      </div>
+
+      <div class="screen-group-title">日足 移動平均線（5日＜各MA）</div>
+      <div class="screen-grid">
+        <label class="chk-item"><input type="checkbox" id="fltD5Lt25" /> 日足: 5日＜25日</label>
+        <label class="chk-item"><input type="checkbox" id="fltD5Lt50" /> 日足: 5日＜50日</label>
+        <label class="chk-item"><input type="checkbox" id="fltD5Lt75" /> 日足: 5日＜75日</label>
+        <label class="chk-item"><input type="checkbox" id="fltD5Lt100" /> 日足: 5日＜100日</label>
+        <label class="chk-item"><input type="checkbox" id="fltD5Lt200" /> 日足: 5日＜200日</label>
+      </div>
+
+      <div class="screen-group-title">週足 移動平均線（9週＜中期/長期）</div>
+      <div class="screen-grid">
+        <label class="chk-item"><input type="checkbox" id="fltW9Lt13" /> 週足: 9週＜13週（中期）</label>
+        <label class="chk-item"><input type="checkbox" id="fltW9Lt26" /> 週足: 9週＜26週（長期）</label>
+      </div>
+
+      <div class="screen-group-title">月足 移動平均線（6月＜中期/長期）</div>
+      <div class="screen-grid">
+        <label class="chk-item"><input type="checkbox" id="fltM6Lt12" /> 月足: 6月＜12月（中期）</label>
+        <label class="chk-item"><input type="checkbox" id="fltM6Lt24" /> 月足: 6月＜24月（長期）</label>
       </div>
 
       <div class="screen-footer">
@@ -472,7 +504,7 @@
     </div>
 
     <div class="note">
-      ※ 0件になる場合は「現タブ一括判定」で <code>charts/*.json</code> を一括読込するか、「未読込・判定待ちも残す」をONにして確認してください。
+      ※ 週足・月足は「中期」「長期」を個別にチェックして <code>AND</code> / <code>OR</code> で組み合わせられます。0件になる場合は「現タブ一括判定」をお試しください。
     </div>
 
     <div id="maLegend" class="legend-bar"></div>
@@ -509,6 +541,27 @@
       ],
     };
 
+    const DEFAULT_FILTERS = () => ({
+      includeUnloaded: true,
+      noLimitUp: false,
+      macdPreGc: false,
+      macdPostGc: false,
+      rsiPreGc: false,
+      rsiPostGc: false,
+      sma5BelowAll: false,
+      sma5BelowNo25: false,
+      maPreGc: false,
+      d5Lt25: false,
+      d5Lt50: false,
+      d5Lt75: false,
+      d5Lt100: false,
+      d5Lt200: false,
+      w9Lt13: false,
+      w9Lt26: false,
+      m6Lt12: false,
+      m6Lt24: false,
+    });
+
     let state = {
       tab: "watch",
       tf: "1M",
@@ -516,17 +569,7 @@
       query: "",
       screenOpen: false,
       screenLogic: "AND",
-      filters: {
-        includeUnloaded: true,
-        noLimitUp: false,
-        macdPreGc: false,
-        macdPostGc: false,
-        rsiPreGc: false,
-        rsiPostGc: false,
-        sma5BelowAll: false,
-        sma5BelowNo25: false,
-        maPreGc: false,
-      },
+      filters: DEFAULT_FILTERS(),
       stocks: null,
       chg: { rates: {}, prices: {}, updated_at: "" },
       screenJson: null,
@@ -601,6 +644,11 @@
         if (i >= period - 1) out.push({ time: candles[i].time, value: Number((sum / period).toFixed(2)) });
       }
       return out;
+    }
+
+    function lastSMA(candles, period) {
+      const arr = calcSMA(candles, period);
+      return arr.length ? arr[arr.length - 1].value : null;
     }
 
     function calcRSI(candles, period = 14) {
@@ -683,13 +731,20 @@
       return { macd: macdSeries, signal: signalSeries, hist: histSeries };
     }
 
-    function computeScreenFromCandles(candles) {
-      if (!Array.isArray(candles) || candles.length < 30) return null;
-      const closes = candles.map((c) => Number(c?.close)).filter(Number.isFinite);
-      const n = closes.length;
-      if (n < 30) return null;
-      const last = n - 1;
+    function lt(a, b) {
+      return a != null && b != null && Number.isFinite(a) && Number.isFinite(b) && a < b;
+    }
 
+    function computeScreenFromData(data) {
+      if (!data || typeof data !== "object") return null;
+      const d1 = Array.isArray(data["1d"]) ? data["1d"] : null;
+      const w1 = Array.isArray(data["1w"]) ? data["1w"] : null;
+      const m1 = Array.isArray(data["1M"]) ? data["1M"] : null;
+      const base = d1 || w1 || m1;
+      if (!base || base.length < 30) return null;
+
+      const closes = base.map((c) => Number(c?.close)).filter(Number.isFinite);
+      const last = closes.length - 1;
       let limitUpRecent = false;
       for (let i = Math.max(1, last - 2); i <= last; i++) {
         if (closes[i - 1] > 0 && (closes[i] / closes[i - 1] - 1) >= 0.15) {
@@ -698,31 +753,37 @@
         }
       }
 
-      const smaVal = (p) => {
-        const arr = calcSMA(candles, p);
-        return arr.length ? arr[arr.length - 1].value : null;
-      };
-      const ma5 = smaVal(5), ma25 = smaVal(25), ma50 = smaVal(50), ma75 = smaVal(75), ma100 = smaVal(100), ma200 = smaVal(200);
-      const othersAll = [ma25, ma50, ma75, ma100, ma200].filter((v) => v != null);
-      const othersNo25 = [ma50, ma75, ma100, ma200].filter((v) => v != null);
+      const d5 = d1 ? lastSMA(d1, 5) : null;
+      const d25 = d1 ? lastSMA(d1, 25) : null;
+      const d50 = d1 ? lastSMA(d1, 50) : null;
+      const d75 = d1 ? lastSMA(d1, 75) : null;
+      const d100 = d1 ? lastSMA(d1, 100) : null;
+      const d200 = d1 ? lastSMA(d1, 200) : null;
 
-      const sma5BelowAll = ma5 != null && othersAll.length > 0 && ma5 < Math.min(...othersAll);
-      const sma5BelowNo25 = ma5 != null && othersNo25.length > 0 && ma5 < Math.min(...othersNo25);
-      const maPreGc = ma5 != null && ma25 != null && ma75 != null && ma5 < ma25 && ma25 < ma75;
+      const othersAll = [d25, d50, d75, d100, d200].filter((v) => v != null);
+      const othersNo25 = [d50, d75, d100, d200].filter((v) => v != null);
 
-      const rsi = calcRSI(candles, 14);
+      const w9 = w1 ? lastSMA(w1, 9) : null;
+      const w13 = w1 ? lastSMA(w1, 13) : null;
+      const w26 = w1 ? lastSMA(w1, 26) : null;
+
+      const m6 = m1 ? lastSMA(m1, 6) : null;
+      const m12 = m1 ? lastSMA(m1, 12) : null;
+      const m24 = m1 ? lastSMA(m1, 24) : null;
+
+      const rsi = calcRSI(base, 14);
       const rsiSma = calcRSISma(rsi, 14);
       const rsiMap = new Map(rsi.map((p) => [p.time, p.value]));
       const rsiSmaMap = new Map(rsiSma.map((p) => [p.time, p.value]));
-      const rsiDiff = candles.map((c) => {
+      const rsiDiff = base.map((c) => {
         const r = rsiMap.get(c.time), s = rsiSmaMap.get(c.time);
         return (r == null || s == null) ? null : r - s;
       });
 
-      const macdObj = calcMACD(candles, 12, 26, 9);
+      const macdObj = calcMACD(base, 12, 26, 9);
       const mMap = new Map(macdObj.macd.map((p) => [p.time, p.value]));
       const sMap = new Map(macdObj.signal.map((p) => [p.time, p.value]));
-      const macdDiff = candles.map((c) => {
+      const macdDiff = base.map((c) => {
         const m = mMap.get(c.time), s = sMap.get(c.time);
         return (m == null || s == null) ? null : m - s;
       });
@@ -744,20 +805,31 @@
         macd_post_gc: isPostGcRecent(macdDiff),
         rsi_pre_gc: isPreGc(rsiDiff),
         rsi_post_gc: isPostGcRecent(rsiDiff),
-        sma5_below_all: sma5BelowAll,
-        sma5_below_no25: sma5BelowNo25,
-        ma_pre_gc: maPreGc,
+        sma5_below_all: d5 != null && othersAll.length > 0 && d5 < Math.min(...othersAll),
+        sma5_below_no25: d5 != null && othersNo25.length > 0 && d5 < Math.min(...othersNo25),
+        ma_pre_gc: lt(d5, d25) && lt(d25, d75),
+        d5_lt_25: lt(d5, d25),
+        d5_lt_50: lt(d5, d50),
+        d5_lt_75: lt(d5, d75),
+        d5_lt_100: lt(d5, d100),
+        d5_lt_200: lt(d5, d200),
+        w9_lt_13: lt(w9, w13),
+        w9_lt_26: lt(w9, w26),
+        m6_lt_12: lt(m6, m12),
+        m6_lt_24: lt(m6, m24),
       };
     }
 
     function getScreenEntry(code) {
       const k = normCode(code);
-      if (state.screenJson && state.screenJson[k]) return state.screenJson[k];
-      if (state.screenComputed.has(k)) return state.screenComputed.get(k);
+      const fromJson = state.screenJson && state.screenJson[k] ? state.screenJson[k] : null;
+      const fromComp = state.screenComputed.has(k) ? state.screenComputed.get(k) : null;
+      if (fromJson && fromComp) return { ...fromComp, ...fromJson };
+      if (fromJson) return fromJson;
+      if (fromComp) return fromComp;
       const cached = state.chartCache.get(k);
-      const series = cached?.["1d"] || cached?.["1w"] || cached?.["1M"];
-      if (Array.isArray(series) && series.length) {
-        const entry = computeScreenFromCandles(series);
+      if (cached) {
+        const entry = computeScreenFromData(cached);
         state.screenComputed.set(k, entry);
         return entry;
       }
@@ -772,13 +844,19 @@
       if (e.macd_post_gc) tags.push("MACD後");
       if (e.rsi_pre_gc) tags.push("RSI前");
       if (e.rsi_post_gc) tags.push("RSI後");
+      if (e.w9_lt_13 && e.w9_lt_26) tags.push("週9<13&26");
+      else if (e.w9_lt_13) tags.push("週9<13");
+      else if (e.w9_lt_26) tags.push("週9<26");
+      if (e.m6_lt_12 && e.m6_lt_24) tags.push("月6<12&24");
+      else if (e.m6_lt_12) tags.push("月6<12");
+      else if (e.m6_lt_24) tags.push("月6<24");
       if (e.no_limit_up === false) tags.push("急騰");
-      return tags.length ? tags.join("·") : "該当なし";
+      return tags.length ? tags.slice(0, 3).join("·") : "該当なし";
     }
 
     function matchesScreen(code) {
       const f = state.filters;
-      const activeFlags = [
+      const activeKeys = [
         f.macdPreGc ? "macd_pre_gc" : null,
         f.macdPostGc ? "macd_post_gc" : null,
         f.rsiPreGc ? "rsi_pre_gc" : null,
@@ -786,21 +864,30 @@
         f.sma5BelowAll ? "sma5_below_all" : null,
         f.sma5BelowNo25 ? "sma5_below_no25" : null,
         f.maPreGc ? "ma_pre_gc" : null,
+        f.d5Lt25 ? "d5_lt_25" : null,
+        f.d5Lt50 ? "d5_lt_50" : null,
+        f.d5Lt75 ? "d5_lt_75" : null,
+        f.d5Lt100 ? "d5_lt_100" : null,
+        f.d5Lt200 ? "d5_lt_200" : null,
+        f.w9Lt13 ? "w9_lt_13" : null,
+        f.w9Lt26 ? "w9_lt_26" : null,
+        f.m6Lt12 ? "m6_lt_12" : null,
+        f.m6Lt24 ? "m6_lt_24" : null,
       ].filter(Boolean);
 
       const entry = getScreenEntry(code);
-      if (!activeFlags.length && !f.noLimitUp) return { ok: true, unloaded: false };
+      if (!activeKeys.length && !f.noLimitUp) return { ok: true, unloaded: false };
 
       if (!entry) {
         return { ok: Boolean(f.includeUnloaded), unloaded: true };
       }
 
       if (f.noLimitUp && entry.no_limit_up === false) return { ok: false, unloaded: false };
-      if (!activeFlags.length) return { ok: true, unloaded: false };
+      if (!activeKeys.length) return { ok: true, unloaded: false };
 
       const ok = state.screenLogic === "AND"
-        ? activeFlags.every((key) => Boolean(entry[key]))
-        : activeFlags.some((key) => Boolean(entry[key]));
+        ? activeKeys.every((key) => Boolean(entry[key]))
+        : activeKeys.some((key) => Boolean(entry[key]));
       return { ok, unloaded: false };
     }
 
@@ -812,19 +899,28 @@
       if (f.macdPostGc) labels.push("MACD後");
       if (f.rsiPreGc) labels.push("RSI前");
       if (f.rsiPostGc) labels.push("RSI後");
-      if (f.sma5BelowAll) labels.push("5MA<全MA");
-      if (f.sma5BelowNo25) labels.push("25MA除5MA<他");
+      if (f.sma5BelowAll) labels.push("5<全MA");
+      if (f.sma5BelowNo25) labels.push("25除5<他");
       if (f.maPreGc) labels.push("MA前");
+      if (f.d5Lt25) labels.push("日5<25");
+      if (f.d5Lt50) labels.push("日5<50");
+      if (f.d5Lt75) labels.push("日5<75");
+      if (f.d5Lt100) labels.push("日5<100");
+      if (f.d5Lt200) labels.push("日5<200");
+      if (f.w9Lt13) labels.push("週9<13");
+      if (f.w9Lt26) labels.push("週9<26");
+      if (f.m6Lt12) labels.push("月6<12");
+      if (f.m6Lt24) labels.push("月6<24");
 
       const sumEl = document.getElementById("screenSummary");
       if (sumEl) {
         sumEl.textContent = labels.length
-          ? `[${state.screenLogic}] ${labels.join(" / ")} → ${matchedCount} / ${totalCount} 銘柄（未読込 ${unloadedCount}）`
-          : `条件未選択 → ${matchedCount} / ${totalCount} 銘柄（未読込 ${unloadedCount}）`;
+          ? `[${state.screenLogic}] ${labels.join(" / ")} → ${matchedCount} / ${totalCount}（未読込 ${unloadedCount}）`
+          : `条件未選択 → ${matchedCount} / ${totalCount}（未読込 ${unloadedCount}）`;
       }
       const noteEl = document.getElementById("screenSourceNote");
       if (noteEl) {
-        noteEl.textContent = state.screenJson ? "指標判定: screen.json" : "指標判定: charts 自動計算";
+        noteEl.textContent = state.screenJson ? "指標判定: screen.json + charts" : "指標判定: charts 自動計算";
       }
     }
 
@@ -848,10 +944,7 @@
         if (!res.ok) { state.chartCache.set(k, null); return null; }
         const data = await res.json();
         state.chartCache.set(k, data);
-        const series = data?.["1d"] || data?.["1w"] || data?.["1M"];
-        if (Array.isArray(series) && series.length) {
-          state.screenComputed.set(k, computeScreenFromCandles(series));
-        }
+        state.screenComputed.set(k, computeScreenFromData(data));
         return data;
       } catch { state.chartCache.set(k, null); return null; }
     }
@@ -1171,8 +1264,6 @@
     }
 
     async function scanCurrentTabCharts() {
-      const catalog = buildCatalogMap();
-      const sectors = getCurrentSectors({ ...catalog, get: () => null });
       const codes = ["watch", "reg1", "reg2", "reg3"].includes(state.tab)
         ? [...lists[state.tab]]
         : (state.stocks?.groups?.[state.tab === "nk225" ? "nikkei225" : "topix"]?.sectors || [])
@@ -1222,17 +1313,31 @@
       render();
     }
 
+    const CHK_MAP = [
+      ["fltIncludeUnloaded", "includeUnloaded"],
+      ["fltNoLimitUp", "noLimitUp"],
+      ["fltMacdPreGc", "macdPreGc"],
+      ["fltMacdPostGc", "macdPostGc"],
+      ["fltRsiPreGc", "rsiPreGc"],
+      ["fltRsiPostGc", "rsiPostGc"],
+      ["fltSma5BelowAll", "sma5BelowAll"],
+      ["fltSma5BelowNo25", "sma5BelowNo25"],
+      ["fltMaPreGc", "maPreGc"],
+      ["fltD5Lt25", "d5Lt25"],
+      ["fltD5Lt50", "d5Lt50"],
+      ["fltD5Lt75", "d5Lt75"],
+      ["fltD5Lt100", "d5Lt100"],
+      ["fltD5Lt200", "d5Lt200"],
+      ["fltW9Lt13", "w9Lt13"],
+      ["fltW9Lt26", "w9Lt26"],
+      ["fltM6Lt12", "m6Lt12"],
+      ["fltM6Lt24", "m6Lt24"],
+    ];
+
     function syncFilterCheckboxes() {
-      const f = state.filters;
-      document.getElementById("fltIncludeUnloaded").checked = f.includeUnloaded;
-      document.getElementById("fltNoLimitUp").checked = f.noLimitUp;
-      document.getElementById("fltMacdPreGc").checked = f.macdPreGc;
-      document.getElementById("fltMacdPostGc").checked = f.macdPostGc;
-      document.getElementById("fltRsiPreGc").checked = f.rsiPreGc;
-      document.getElementById("fltRsiPostGc").checked = f.rsiPostGc;
-      document.getElementById("fltSma5BelowAll").checked = f.sma5BelowAll;
-      document.getElementById("fltSma5BelowNo25").checked = f.sma5BelowNo25;
-      document.getElementById("fltMaPreGc").checked = f.maPreGc;
+      CHK_MAP.forEach(([id, key]) => {
+        document.getElementById(id).checked = Boolean(state.filters[key]);
+      });
       document.getElementById("logicAndBtn").classList.toggle("active", state.screenLogic === "AND");
       document.getElementById("logicOrBtn").classList.toggle("active", state.screenLogic === "OR");
     }
@@ -1251,18 +1356,7 @@
       btn.textContent = state.screenOpen ? "スクリーニング ▲" : "スクリーニング ▼";
     });
 
-    const chkMap = [
-      ["fltIncludeUnloaded", "includeUnloaded"],
-      ["fltNoLimitUp", "noLimitUp"],
-      ["fltMacdPreGc", "macdPreGc"],
-      ["fltMacdPostGc", "macdPostGc"],
-      ["fltRsiPreGc", "rsiPreGc"],
-      ["fltRsiPostGc", "rsiPostGc"],
-      ["fltSma5BelowAll", "sma5BelowAll"],
-      ["fltSma5BelowNo25", "sma5BelowNo25"],
-      ["fltMaPreGc", "maPreGc"],
-    ];
-    chkMap.forEach(([id, key]) => {
+    CHK_MAP.forEach(([id, key]) => {
       document.getElementById(id).addEventListener("change", (e) => {
         state.filters[key] = e.target.checked;
         render();
@@ -1272,17 +1366,8 @@
     document.getElementById("logicAndBtn").addEventListener("click", () => { state.screenLogic = "AND"; syncFilterCheckboxes(); render(); });
     document.getElementById("logicOrBtn").addEventListener("click", () => { state.screenLogic = "OR"; syncFilterCheckboxes(); render(); });
     document.getElementById("clearScreenBtn").addEventListener("click", () => {
-      state.filters = {
-        includeUnloaded: true,
-        noLimitUp: false,
-        macdPreGc: false,
-        macdPostGc: false,
-        rsiPreGc: false,
-        rsiPostGc: false,
-        sma5BelowAll: false,
-        sma5BelowNo25: false,
-        maPreGc: false,
-      };
+      state.filters = DEFAULT_FILTERS();
+      state.filters.includeUnloaded = true;
       syncFilterCheckboxes();
       render();
     });
@@ -1315,17 +1400,7 @@
       state.query = "";
       state.subFilter = "すべて";
       document.getElementById("searchInput").value = "";
-      state.filters = {
-        includeUnloaded: true,
-        noLimitUp: false,
-        macdPreGc: false,
-        macdPostGc: false,
-        rsiPreGc: false,
-        rsiPostGc: false,
-        sma5BelowAll: false,
-        sma5BelowNo25: false,
-        maPreGc: false,
-      };
+      state.filters = DEFAULT_FILTERS();
       syncFilterCheckboxes();
       render();
     });

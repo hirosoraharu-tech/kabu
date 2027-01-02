@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       offset:
-        description: "開始インデックス（0, 1200, 2400...）"
+        description: "開始インデックス（通常は 0）"
         required: true
         default: "0"
       limit:
-        description: "1回あたりの処理銘柄数（空で残り全部）"
+        description: "1回あたりの処理銘柄数（空欄で残り全部）"
         required: false
-        default: "1200"
+        default: ""
       skip_existing:
         description: "既存JSONをスキップする（1 or 0）"
         required: true
@@ -22,11 +22,11 @@ on:
       sleep_sec:
         description: "バッチ間の待機秒数"
         required: true
-        default: "0.5"
+        default: "0.2"
       chunk_size:
         description: "yfinance一括取得のチャンク数"
         required: true
-        default: "30"
+        default: "60"
 
 permissions:
   contents: write
